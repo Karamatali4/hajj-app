@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hajj seekhein</title>
+<meta name="claude:search" content="An easy, large-text practice game that walks elders through every step of Hajj-e-Tamattu according to Fiqh-e-Jafariya, from Ihram, Tawaf, Sa'i and Taqsir to Arafat, Mash'ar, Rami, Qurbani, Tawaf-un-Nisa and the nights in Mina. Each stage opens as a walk-through 3D scene (Kaaba with circling crowds, the Safa–Marwa gallery, the Arafat plain, the Jamarat bridge) or a simple illustration, a short explanation with Arabic duas, a read-aloud button and a simple question. Works in Urdu script or Roman Urdu with adjustable text size. A Hajj training simulator or step-by-step pilgrimage guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Lexend:wght@400;600;700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning for elders: calm, respectful, very clear, big targets
+   IDEA a pilgrim's route card: each stop of Hajj in order, practised by doing it
+   PICTURE a large illustrated scene per stop that is itself the game board (Kaaba ring, Safa–Marwa, Arafat, Jamarat)
+   COLOUR kiswah black band, gold accent, white ihram ground; desert and sky inside the scenes
+   TYPE Noto Nastaliq Urdu / Lexend for Roman Urdu, Amiri for Arabic
+   LAYOUT laptop: scene left, lesson panel right; phone: title, scene, then panel */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#100e0b);--ink:light-dark(#1c1813,#f3ede1);--mute:light-dark(#5d554a,#b9ae9c);--panel:light-dark(#fff,#1b1813);--line:light-dark(#e3dbcb,#3a3328);--gold:light-dark(#8a6716,#e0bd63);--ok:light-dark(#17703f,#62c78f);--bad:light-dark(#a3301f,#f08a74);--soft:light-dark(#f4eedf,#25211a);--z:1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{font-size:calc(18px * var(--z))}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 Lexend,system-ui,sans-serif;overflow-x:clip}
+html[lang=ur] body{font-family:"Noto Nastaliq Urdu",serif;line-height:2.15}
+html[lang=fa] body{font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.95}
+button,input{font:inherit;color:inherit}
+.top{background:#15120e;color:#f6efe0;padding:14px max(4vw,16px) 0}
+.top .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;max-width:1240px;margin:auto}
+.top h1{margin:0;font-size:clamp(1.6rem,3.5vw,2.3rem);line-height:1.3;color:#e8c56c;flex:1 1 auto}
+.top p{margin:0;color:#d9cfbd;font-size:.95rem}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tb{min-height:48px;min-width:48px;padding:0 14px;border-radius:12px;border:2px solid #5a4b2c;background:#221d16;color:#f6efe0;cursor:pointer}
+.tb[aria-pressed=true]{background:#e0bd63;color:#15120e;border-color:#e0bd63}
+.tb:focus-visible,.btn:focus-visible,.stop:focus-visible{outline:3px solid #e0bd63;outline-offset:2px}
+.kis{height:14px;margin-top:14px;background:repeating-linear-gradient(90deg,#c9a44c 0 18px,#8f6f24 18px 20px,#c9a44c 20px 38px,#15120e 38px 42px)}
+.route{display:flex;gap:8px;overflow-x:auto;padding:12px max(4vw,16px);max-width:1272px;margin:auto;scroll-snap-type:x proximity}
+.stop{flex:none;scroll-snap-align:start;min-height:52px;padding:4px 14px;border-radius:26px;border:2px solid var(--line);background:var(--panel);cursor:pointer;display:flex;align-items:center;gap:8px;font-size:.9rem}
+.stop i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:.8rem;line-height:1}
+.stop.done i{background:var(--ok);color:#fff}
+.stop.on{border-color:var(--gold);background:var(--soft);font-weight:700}
+main{max-width:1240px;margin:auto;padding:0 max(4vw,16px) 32px;display:grid;gap:22px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+.fig{position:relative;aspect-ratio:3/2;border-radius:18px;overflow:hidden;background:#d9c8a6;box-shadow:0 2px 0 var(--line)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sc{position:sticky;top:12px}
+.lbl{font:700 22px Lexend,sans-serif;paint-order:stroke;stroke:#fffc;stroke-width:5px;fill:#1c1813}
+html[lang=ur] .lbl{font-family:"Noto Nastaliq Urdu",serif;font-size:20px}
+html[lang=fa] .lbl{font-family:Vazirmatn,sans-serif}
+.hit{cursor:pointer}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.5vw,28px)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--soft);border-radius:20px;padding:0 12px;font-size:.85rem;color:var(--mute)}
+h2{font-size:clamp(1.6rem,3vw,2.1rem);line-height:1.5;margin:6px 0 4px;color:var(--ink)}
+html:not([lang=ur]):not([lang=fa]) h2{line-height:1.15;margin:10px 0}
+.bd{margin:0 0 12px;max-width:62ch}
+.ar{font:700 1.45rem/2 Amiri,serif;direction:rtl;text-align:center;background:var(--soft);border-radius:14px;padding:10px 14px;margin:8px 0 12px;color:var(--gold)}
+.say{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.task{border-top:2px dashed var(--line);margin-top:12px;padding-top:12px}
+.task h3,.quiz h3{font-size:1.05rem;margin:0 0 8px;color:var(--gold)}
+.btn{min-height:56px;padding:6px 18px;border-radius:14px;border:2px solid var(--line);background:var(--panel);cursor:pointer;text-align:start;line-height:1.6}
+.btn:hover:not(:disabled){border-color:var(--gold)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:#15120e;color:#f6efe0;border-color:#15120e}
+:root .btn.pri{background:light-dark(#15120e,#e0bd63);color:light-dark(#f6efe0,#15120e);border-color:transparent}
+.btn.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--panel))}
+.btn.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--panel))}
+.btn.cur{border-color:var(--gold);border-width:3px}
+.grid{display:grid;gap:10px}
+.two{grid-template-columns:repeat(auto-fit,minmax(9em,1fr))}
+.dots{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
+.dots b{width:22px;height:22px;border-radius:50%;border:2px solid var(--gold)}
+.dots b.f{background:var(--gold)}
+.msg{min-height:2.2em;margin:8px 0 0;font-weight:700;color:var(--ok)}
+.msg.w{color:var(--bad)}
+.note{font-size:.85rem;color:var(--mute);margin:6px 0 0}
+.ny{border-inline-start:5px solid var(--gold);background:var(--soft);border-radius:10px;padding:8px 12px;margin:10px 0}
+.ms{border:2px solid var(--line);border-radius:12px;background:var(--soft);padding:2px 14px;margin:10px 0}
+.ms summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center;color:var(--ink)}
+.ms ul{margin:4px 0 10px;padding-inline-start:1.2em}
+.ms li{margin:8px 0}
+.pg{color:var(--mute);font-size:.8em;white-space:nowrap}
+.quiz{border-top:2px dashed var(--line);margin-top:12px;padding-top:12px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap}
+.nav .btn{flex:1 1 9em;text-align:center}
+.cert{border:3px double var(--gold);border-radius:16px;padding:16px;text-align:center;background:var(--soft)}
+.cert input{width:100%;min-height:52px;font-size:1rem;padding:6px 12px;border-radius:12px;border:2px solid var(--line);background:var(--panel);text-align:center}
+.cert .nm{font-size:1.6rem;color:var(--gold);font-weight:700;margin:6px 0}
+.foot{max-width:1240px;margin:auto;padding:0 max(4vw,16px) 40px;color:var(--mute);font-size:.85rem}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.sc{position:static}}
+.mbtn{display:none;gap:8px;align-items:center;font-weight:700}
+@media(max-width:860px){.top .tools,.route{display:none}.mbtn{display:inline-flex}.top h1{font-size:1.5rem}.top .row{flex-wrap:nowrap}}
+.drawer{position:fixed;inset:0;z-index:60;background:#000a;display:flex;justify-content:flex-end}.drawer[hidden]{display:none}
+.sheet{width:min(92vw,420px);height:100%;overflow-y:auto;background:var(--panel);color:var(--ink);padding:14px 16px 28px;box-shadow:0 0 30px #0008}
+.sheet .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-14px;background:var(--panel);padding:6px 0 10px;z-index:1}
+.sheet .hd b{font-size:1.3rem;color:var(--gold)}
+.sheet h3{font-size:1rem;color:var(--mute);margin:16px 0 8px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dgrid .btn{text-align:center}
+.btn[aria-pressed=true]{border-color:var(--gold);border-width:3px;background:var(--soft);font-weight:700}
+.drow{display:flex;gap:8px;align-items:center}.drow .btn{flex:1;text-align:center}.drow span{min-width:4em;text-align:center;font-weight:700}
+.dlist{display:grid;gap:8px}.dlist .stop{width:100%;justify-content:flex-start}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+.fig .ov{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:10px;pointer-events:none}
+.fig .ov button{pointer-events:auto;min-height:48px;padding:0 16px;border-radius:12px;border:0;background:#15120ed9;color:#f6efe0;font:inherit;font-size:.85rem;line-height:1.4;cursor:pointer}
+.fig .ov button:focus-visible{outline:3px solid #e0bd63}
+.fig .hint{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#15120eb3;color:#fff;padding:0 12px;border-radius:12px;font-size:.75rem;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.fig .load{position:absolute;inset:0;display:grid;place-items:center;color:#15120e;font-weight:700;text-align:center;padding:16px}
+@media(prefers-reduced-motion:reduce){.pulse{display:none}}
+.pulse{animation:pl 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pl{from{opacity:.8;transform:scale(1)}to{opacity:0;transform:scale(2.2)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <button class="tb mbtn" data-a="menu" id="mb" aria-expanded="false" aria-controls="drawer"><span aria-hidden="true">☰</span><span id="mbt"></span></button>
+    <h1 id="ttl">حج سیکھیں</h1>
+    <div class="tools">
+      <button class="tb" data-a="v3" id="v3b">3D</button>
+      <button class="tb" data-a="lang" data-k="ur">اردو</button>
+      <button class="tb" data-a="lang" data-k="ro">Roman Urdu</button>
+      <button class="tb" data-a="lang" data-k="en">English</button>
+      <button class="tb" data-a="lang" data-k="fa">فارسی</button>
+      <button class="tb" data-a="full" id="fsb">⛶</button>
+      <button class="tb" data-a="fs" data-k="-1" aria-label="Text chhota">A−</button>
+      <button class="tb" data-a="fs" data-k="1" aria-label="Text bara">A+</button>
+    </div>
+  </div>
+  <div class="row"><p id="sub">قدم بہ قدم، آسان مشق</p></div>
+  <div class="kis"></div>
+</header>
+<nav class="route" id="route" aria-label="Hajj ke marahil"></nav>
+<main>
+  <div class="sc"><div class="fig" id="scene"></div></div>
+  <section class="panel" id="panel" aria-live="polite"></section>
+</main>
+<p class="foot" id="foot"></p>
+<div class="drawer" id="drawer" hidden></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const L={
+ ttl:['حج سیکھیں','Hajj Seekhein'],sub:['فقہِ جعفریہ: آیت اللہ سیستانی کی مناسک کے مطابق حجِ تمتع، قدم بہ قدم','Fiqh-e-Jafariya: Ayatullah Sistani ki Manasik ke mutabiq Hajj-e-Tamattu, qadam ba qadam'],
+ listen:['آواز میں سنیں','Awaaz mein sunein'],stop:['روکیں','Rokein'],next:['اگلا مرحلہ ←','Agla marhala →'],prev:['→ پچھلا','← Pichla'],
+ doit:['کر کے دیکھیں','Kar ke dekhein'],quiz:['سوال','Sawal'],right:['شاباش! بالکل صحیح۔','Shabash! Bilkul sahi.'],wrong:['کوئی بات نہیں۔ صحیح جواب ہے:','Koi baat nahi. Sahi jawab hai:'],
+ done:['ماشاءاللہ! یہ مرحلہ مکمل ہو گیا۔ اب نیچے سوال کا جواب دیں۔','MashaAllah! Yeh marhala mukammal ho gaya. Ab neeche sawal ka jawab dein.'],
+ good:['شاباش!','Shabash!'],noVoice:['اس فون یا کمپیوٹر پر اردو آواز موجود نہیں۔ متن بلند آواز سے پڑھ لیں۔','Is phone ya computer par Urdu awaaz mojood nahi. Text buland awaaz se parh lein.'],
+ again:['یہ مرحلہ دوبارہ کریں','Yeh marhala dobara karein'],
+ foot:['یہ مشق کا کھیل ہے۔ مسائل آیت اللہ العظمیٰ سید علی حسینی سیستانی کی «احکام و مناسکِ حج و عمرہ» (اردو) کے مطابق رکھے گئے ہیں؛ ہر مرحلے میں «مناسک سے مسائل» کھول کر صفحہ نمبر کے ساتھ دیکھیں۔ دوسرے مراجع کے مقلدین اپنے مرجع کی مناسک اور کاروان کے عالم سے تصدیق کریں۔','Yeh mashq ka khel hai. Masail Ayatullah al-Uzma Sayyid Ali Husaini Sistani ki \u0022Ahkam o Manasik-e-Hajj o Umrah\u0022 (Urdu) ke mutabiq rakhe gaye hain; har marhale mein \u0022Manasik se masail\u0022 khol kar safha number ke saath dekhein. Doosre maraje ke muqallideen apne marja ki Manasik aur karwan ke aalim se tasdeeq karein.'],
+ ms:['آیت اللہ سیستانی کی مناسک سے مسائل','Ayatullah Sistani ki Manasik se masail'],pg:['صفحہ','Safha'],ny:['نیت','Niyyat'],
+ saiW:['ابھی دوسری پہاڑی کی طرف جانا ہے۔','Abhi doosri pahari ki taraf jaana hai.'],
+ ordW:['یہ ابھی نہیں۔ سوچیں پہلے کون سا کام آتا ہے۔','Yeh abhi nahi. Sochein pehle kaun sa kaam aata hai.'],
+ jamW:['ترتیب یاد رکھیں: پہلے چھوٹا، پھر درمیانہ، پھر بڑا۔','Tarteeb yaad rakhein: pehle chhota, phir darmiyana, phir bara.'],
+ lap:['چکر مکمل: ','Chakkar mukammal: '],peb:['کنکریاں: ','Kankariyan: '],
+ name:['اپنا نام لکھیں','Apna naam likhein'],cert:['نے حج کے سارے مرحلوں کی مشق مکمل کر لی','ne Hajj ke saare marahil ki mashq mukammal kar li'],
+ score:['درست جواب: ','Durust jawab: '],
+ full:['پوری اسکرین','Poori screen','Full screen','تمام‌صفحه'],exitFull:['پوری اسکرین بند کریں','Poori screen band karein','Exit full screen','خروج از تمام‌صفحه'],fsNo:['اس آلے یا براؤزر میں پوری اسکرین کی سہولت نہیں۔','Is device ya browser mein poori screen ki sahulat nahi.','Full screen is not available on this device or browser.','تمام‌صفحه در این دستگاه یا مرورگر در دسترس نیست.'],
+ menu:['مینو اور ترتیبات','Menu aur settings','Menu and settings','منو و تنظیمات'],close:['بند کریں','Band karein','Close','بستن'],lng:['زبان','Zaban','Language','زبان'],size:['لکھائی کا سائز','Likhai ka size','Text size','اندازهٔ متن'],view:['منظر','Manzar','View','نما'],stages:['حج کے ۱۴ مراحل','Hajj ke 14 marahil','The 14 stages of Hajj','۱۴ مرحلهٔ حج'],stage:['مرحلہ','Marhala','Stage','مرحله'],
+ noVoice:['اس فون یا کمپیوٹر پر اردو آواز موجود نہیں۔ متن بلند آواز سے پڑھ لیں۔','Is phone ya computer par Urdu awaaz mojood nahi. Text buland awaaz se parh lein.','This device has no English voice. Please read the text aloud.','این دستگاه صدای فارسی ندارد. لطفاً متن را بلند بخوانید.'],
+ to3:['تھری ڈی میں دیکھیں','3D mein dekhein'],to2:['سادہ تصویر','Saada tasveer'],load:['تھری ڈی منظر لوڈ ہو رہا ہے…','3D manzar load ho raha hai…'],
+ fail:['اس آلے پر تھری ڈی نہیں چل سکا، سادہ تصویر دکھائی جا رہی ہے۔','Is device par 3D nahi chal saka, saada tasveer dikhayi ja rahi hai.'],
+ drag:['انگلی یا ماؤس سے گھما کر چاروں طرف دیکھیں','Ungli ya mouse se ghuma kar charon taraf dekhein'],left:['بائیں دیکھیں','Baayen dekhein'],mid:['سیدھا','Seedha'],right:['دائیں دیکھیں','Daayen dekhein'],restart:['شروع سے دوبارہ','Shuru se dobara']
+};
+const BA='بِسْمِ اللّٰهِ، اللّٰهُ أَكْبَرُ';
+const TAL='لَبَّيْكَ اللّٰهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ لَبَّيْكَ';
+const UM=['عمرہ','Umrah'],MH=['مسجد الحرام','Masjid al-Haram'],D10=['۱۰ ذوالحجہ','10 Zul Hijjah'];
+const HI=['حجۃ الاسلام، واجب قربۃً الی اللہ','Hajj-e-Islam, wajib qurbatan ilallah'];
+const TR={"Hajj Seekhein": ["Learn Hajj", "حج را بیاموزید"],
+"Fiqh-e-Jafariya: Ayatullah Sistani ki Manasik ke mutabiq Hajj-e-Tamattu, qadam ba qadam": ["Fiqh-e-Jafariya: Hajj al-Tamattu, step by step, according to Ayatullah Sistani's Manasik", "فقه جعفری: حج تمتع، گام به گام، مطابق مناسک آیت‌الله سیستانی"],
+"Awaaz mein sunein": ["Listen", "با صدا بشنوید"],
+"Rokein": ["Stop", "توقف"],
+"Agla marhala →": ["Next step →", "مرحله بعد ←"],
+"← Pichla": ["← Back", "→ قبلی"],
+"Kar ke dekhein": ["Try it", "امتحان کنید"],
+"Sawal": ["Question", "سؤال"],
+"Shabash! Bilkul sahi.": ["Well done! Exactly right.", "آفرین! کاملاً درست است."],
+"Koi baat nahi. Sahi jawab hai:": ["No problem. The correct answer is:", "اشکالی ندارد. پاسخ درست این است:"],
+"MashaAllah! Yeh marhala mukammal ho gaya. Ab neeche sawal ka jawab dein.": ["MashaAllah! This step is complete. Now answer the question below.", "ماشاءالله! این مرحله کامل شد. اکنون به سؤال پایین پاسخ دهید."],
+"Shabash!": ["Well done!", "آفرین!"],
+"Is phone ya computer par Urdu awaaz mojood nahi. Text buland awaaz se parh lein.": ["This phone or computer has no Urdu voice. Please read the text aloud.", "این گوشی یا رایانه صدای اردو ندارد. متن را با صدای بلند بخوانید."],
+"Yeh marhala dobara karein": ["Do this step again", "این مرحله را دوباره انجام دهید"],
+"Yeh mashq ka khel hai. Masail Ayatullah al-Uzma Sayyid Ali Husaini Sistani ki \"Ahkam o Manasik-e-Hajj o Umrah\" (Urdu) ke mutabiq rakhe gaye hain; har marhale mein \"Manasik se masail\" khol kar safha number ke saath dekhein. Doosre maraje ke muqallideen apne marja ki Manasik aur karwan ke aalim se tasdeeq karein.": ["This is a practice game. The rulings follow Grand Ayatullah Sayyid Ali Husaini Sistani's \"Rulings and Manasik of Hajj and Umrah\" (Urdu). In each step, open \"Rulings from the Manasik\" to see them with page numbers. Followers of other maraji (religious authorities) should confirm with their own marja's Manasik and with their caravan's scholar.", "این یک بازی تمرینی است. مسائل مطابق «احکام و مناسک حج و عمره» (اردو) حضرت آیت‌الله العظمی سید علی حسینی سیستانی تنظیم شده است؛ در هر مرحله «مسائل از مناسک» را باز کنید و همراه با شماره صفحه ببینید. مقلدین سایر مراجع، با مناسک مرجع خود و روحانی کاروان تطبیق دهند."],
+"Ayatullah Sistani ki Manasik se masail": ["Rulings from Ayatullah Sistani's Manasik", "مسائل از مناسک آیت‌الله سیستانی"],
+"Safha": ["Page", "صفحه"],
+"Niyyat": ["Niyyat (intention)", "نیت"],
+"Abhi doosri pahari ki taraf jaana hai.": ["You still have to go to the other hill.", "هنوز باید به سوی کوه دیگر بروید."],
+"Yeh abhi nahi. Sochein pehle kaun sa kaam aata hai.": ["Not yet. Think: which act comes first?", "هنوز نه. فکر کنید کدام عمل اول است."],
+"Tarteeb yaad rakhein: pehle chhota, phir darmiyana, phir bara.": ["Remember the order: first the small one, then the middle one, then the big one.", "ترتیب را به خاطر بسپارید: اول کوچک، سپس میانی، سپس بزرگ."],
+"Chakkar mukammal: ": ["Rounds completed: ", "شوط‌های کامل‌شده: "],
+"Kankariyan: ": ["Pebbles: ", "سنگریزه‌ها: "],
+"Apna naam likhein": ["Write your name", "نام خود را بنویسید"],
+"ne Hajj ke saare marahil ki mashq mukammal kar li": ["has completed the practice of all the steps of Hajj", "تمرین همه مراحل حج را کامل کرد"],
+"Durust jawab: ": ["Correct answer: ", "پاسخ درست: "],
+"3D mein dekhein": ["View in 3D", "نمایش سه‌بعدی"],
+"Saada tasveer": ["Simple picture", "تصویر ساده"],
+"3D manzar load ho raha hai…": ["Loading 3D view…", "در حال بارگذاری نمای سه‌بعدی…"],
+"Is device par 3D nahi chal saka, saada tasveer dikhayi ja rahi hai.": ["3D could not run on this device, so a simple picture is shown.", "نمای سه‌بعدی روی این دستگاه اجرا نشد؛ تصویر ساده نمایش داده می‌شود."],
+"Ungli ya mouse se ghuma kar charon taraf dekhein": ["Turn with your finger or mouse to look all around", "با انگشت یا ماوس بچرخانید و همه طرف را ببینید"],
+"Baayen dekhein": ["Look left", "نگاه به چپ"],
+"Seedha": ["Straight ahead", "روبه‌رو"],
+"Daayen dekhein": ["Look right", "نگاه به راست"],
+"Shuru se dobara": ["Start again", "دوباره از اول"],
+"Umrah": ["Umrah", "عمره"],
+"Masjid al-Haram": ["Masjid al-Haram", "مسجدالحرام"],
+"10 Zul Hijjah": ["10 Zul Hijjah", "۱۰ ذی‌الحجه"],
+"Hajj-e-Islam, wajib qurbatan ilallah": ["Hajjat al-Islam, wajib, qurbatan ilallah", "حجةالاسلام، واجب قربةً الی الله"],
+"Ihram": ["Ihram", "احرام"],
+"Miqat": ["Miqat", "میقات"],
+"Umrah-e-Tamattu": ["Umrah al-Tamattu", "عمره تمتع"],
+"Ihram, Niyyat aur Talbiyah": ["Ihram, Niyyat and Talbiyah", "احرام، نیت و تلبیه"],
+"Miqat (Madinah se aayein to Masjid-e-Shajarah, Jeddah se aayein to Juhfa) par ihram baandhein; miqat se pehle ya baad ihram sahi nahi, albatta nazr kar ke apne shehar ya jahaz se baandh sakte hain. Ghusl aur do rakat Namaz-e-Ihram mustahab hain. Mard silay kapre utaar kar do baghair silay chaadarein pehnein (tehband aur chaadar); khawateen apne aam kapron mein ihram baandhein, behtar hai kaale na hon. Niyyat ke foran baad Talbiyah parhein. Ihram ke teen wajib hain: libas, niyyat aur Talbiyah. Mard sar na dhaanpein aur din ke safar mein chhat wali gaari mein na baithein; khawateen chehra kapre se na dhaanpein. Makkah pohanchne tak Talbiyah parhte rahein.": ["Put on Ihram at the Miqat (Masjid al-Shajarah if you come from Madinah, Juhfa if you come from Jeddah). Ihram before or after the Miqat is not valid; however, by making a nazr (vow) you may put it on from your own city or from the plane. Ghusl and a two-rakat Ihram prayer are mustahab (recommended). Men take off stitched clothes and wear two unstitched sheets (a waist-wrap and a shoulder sheet). Women put on Ihram in their normal clothes; it is better that they are not black. Recite the Talbiyah right after the niyyat (intention). Ihram has three wajib (obligatory) parts: the clothing, the niyyat and the Talbiyah. Men must not cover the head, and must not sit in a roofed vehicle while travelling by day. Women must not cover the face with cloth. Keep reciting the Talbiyah until you reach Makkah.", "در میقات احرام ببندید (اگر از مدینه می‌آیید مسجد شجره، و اگر از جده می‌آیید جحفه)؛ احرام پیش از میقات یا پس از آن صحیح نیست، ولی با نذر می‌توانید از شهر خود یا از هواپیما احرام ببندید. غسل و دو رکعت نماز احرام مستحب است. مردان لباس دوخته را درآورند و دو جامه نادوخته بپوشند (لنگ و ردا)؛ بانوان با لباس معمولی خود احرام ببندند، بهتر است سیاه نباشد. بلافاصله پس از نیت، تلبیه بگویید. احرام سه واجب دارد: لباس، نیت و تلبیه. مردان سر را نپوشانند و در سفر روز سوار خودروی سقف‌دار نشوند؛ بانوان صورت را با پارچه نپوشانند. تا رسیدن به مکه تلبیه را ادامه دهید."],
+"Ihram baandhta hon Umrah-e-Tamattu ka": ["I put on Ihram for Umrah al-Tamattu", "احرام می‌بندم برای عمره تمتع"],
+"Neeche diye gaye kaam tarteeb se dabayein": ["Tap the tasks below in the right order", "کارهای زیر را به ترتیب بزنید"],
+"Ghusl karein (mustahab)": ["Do Ghusl (mustahab)", "غسل کنید (مستحب)"],
+"Ihram ki chaadarein pehnein": ["Put on the Ihram sheets", "جامه‌های احرام را بپوشید"],
+"Do rakat Namaz-e-Ihram (mustahab)": ["Two-rakat Ihram prayer (mustahab)", "دو رکعت نماز احرام (مستحب)"],
+"Umrah-e-Tamattu ki niyyat karein": ["Make the niyyat for Umrah al-Tamattu", "نیت عمره تمتع کنید"],
+"Talbiyah parhein": ["Recite the Talbiyah", "تلبیه بگویید"],
+"Saya: yeh hukm sirf mardon ke liye hai, khawateen aur bachon ke liye nahi. Raat ko chhat wali gaari mein safar jaiz hai. Manzil par pohanch kar (Makkah, Mina, Arafat, Muzdalifah) saya aur chhatri jaiz hain. Din mein saya liya to aik bakri kaffara, chahe kai baar ho; yeh kahin bhi zibah kar sakte hain.": ["Shade: this rule is only for men, not for women and children. Travelling at night in a roofed vehicle is allowed. After reaching your destination (Makkah, Mina, Arafat, Muzdalifah), shade and an umbrella are allowed. If shade is taken by day, the kaffarah is one goat, even if it happens many times; it can be slaughtered anywhere.", "سایه: این حکم فقط برای مردان است، نه برای بانوان و کودکان. سفر در شب با خودروی سقف‌دار جایز است. پس از رسیدن به منزل (مکه، منی، عرفات، مزدلفه) سایه و چتر جایز است. اگر در روز زیر سایه رفت، کفاره یک گوسفند است، هرچند چند بار تکرار شود؛ آن را در هر جا می‌توان ذبح کرد."],
+"Haiz wali khatoon bhi ihram baandh sakti hai, Tawaf paak hone ke baad karegi. Masjid-e-Shajarah mein woh masjid ke bahar se ihram baandhe.": ["A woman in haiz (menstruation) can also put on Ihram; she will do Tawaf after she becomes pure. At Masjid al-Shajarah she should put on Ihram from outside the mosque.", "زن حائض نیز می‌تواند احرام ببندد و طواف را پس از پاک شدن انجام می‌دهد. در مسجد شجره، او از بیرون مسجد احرام ببندد."],
+"Ihram ki chaadarein badal aur dho sakte hain. Paison ki peti jaiz hai, magar jis chamre ka zabiha maloom na ho woh peti na pehnein. Sote waqt bhi mard ka sar aur aurat ka chehra na dhake.": ["You may change and wash the Ihram sheets. A money belt is allowed, but do not wear a belt made of leather that is not known to be from a properly slaughtered animal. Even while sleeping, a man's head and a woman's face must not be covered.", "می‌توانید جامه‌های احرام را عوض کنید و بشویید. همیان (کمربند پول) جایز است، ولی کمربندی را که از چرمی است که تذکیه‌اش معلوم نیست نپوشید. هنگام خواب نیز سر مرد و صورت زن پوشیده نشود."],
+"Mard aur aurat dono par haram: shikar, mian biwi ka taalluq, nikah, khushbu, aaina dekhna, zeenat ki angoothi ya mehndi, tel malna, baal ya nakhun kaatna, khoon nikaalna, jhoot aur gaali, bila zaroorat qasam, jooein maarna, hathiyar saath rakhna, Haram ke darakht kaatna.": ["Haram for both men and women: hunting, marital relations between husband and wife, marriage (nikah), perfume, looking in a mirror, a ring or henna for adornment, applying oil, cutting hair or nails, drawing blood, lying and abusive words, swearing an oath without need, killing lice, carrying weapons, cutting the trees of the Haram.", "حرام بر مرد و زن: شکار، آمیزش زن و شوهر، عقد نکاح، بوی خوش، نگاه کردن در آینه، انگشتر یا حنا برای زینت، روغن مالیدن، کوتاه کردن مو یا ناخن، بیرون آوردن خون، دروغ و دشنام، سوگند خوردن بدون ضرورت، کشتن شپش، همراه داشتن سلاح، کندن درختان حرم."],
+"Sirf mardon par haram: silay kapre, sar dhaanpna (sar par bojh rakhna bhi), paaon ka oopar wala hissa dhaanpne wale jootay ya moze, aur din ke safar mein saya.": ["Haram for men only: stitched clothes, covering the head (even carrying a load on the head), shoes or socks that cover the top of the foot, and shade while travelling by day.", "حرام فقط بر مردان: لباس دوخته، پوشاندن سر (حتی گذاشتن بار بر سر)، کفش یا جورابی که روی پا را بپوشاند، و سایه در سفر روز."],
+"Kuch kaffare: khushbu, silay kapre, sar dhaanpna ya poora sar mundwana: aik bakri. Aik nakhun: aik mudd (taqreeban teen pao) anaaj; saare nakhun: aik bakri. Chand baal giraana ya joon maarna: mutthi bhar gehoon. Jhoot aur gaali: istighfar. Zyada tar kaamon mein bhool ya masla na jaanne par kaffara nahi; tafseel Manasik mein dekhein.": ["Some kaffarahs: perfume, stitched clothes, covering the head, or shaving the whole head: one goat. One nail: one mudd (about 750 grams) of grain; all the nails: one goat. Dropping a few hairs or killing a louse: a handful of wheat. Lying and abusive words: istighfar (asking Allah's forgiveness). For most acts there is no kaffarah if done by forgetting or not knowing the ruling; see the Manasik for details.", "برخی کفاره‌ها: بوی خوش، لباس دوخته، پوشاندن سر یا تراشیدن تمام سر: یک گوسفند. یک ناخن: یک مُد (حدود ۷۵۰ گرم) طعام؛ همه ناخن‌ها: یک گوسفند. انداختن چند مو یا کشتن شپش: یک مشت گندم. دروغ و دشنام: استغفار. در بیشتر موارد، اگر از روی فراموشی یا ندانستن مسئله باشد کفاره ندارد؛ جزئیات را در مناسک ببینید."],
+"Ihram ke baghair Makkah mein daakhil hona haram hai, siwaye is ke ke pichle Umrah ko aik mahina na guzra ho.": ["Entering Makkah without Ihram is haram, unless one month has not yet passed since your previous Umrah.", "ورود به مکه بدون احرام حرام است، مگر آنکه از عمره قبلی هنوز یک ماه نگذشته باشد."],
+"Ihram mein mard ke liye kya mana hai?": ["In Ihram, what is forbidden for a man?", "در احرام چه چیزی بر مرد ممنوع است؟"],
+"Sar dhaanpna": ["Covering the head", "پوشاندن سر"],
+"Talbiyah parhna": ["Reciting the Talbiyah", "گفتن تلبیه"],
+"Dua karna": ["Making dua", "دعا کردن"],
+"Tawaf": ["Tawaf", "طواف"],
+"Tawaf-e-Umrah": ["Tawaf of Umrah", "طواف عمره"],
+"Wuzu ya ghusl ke saath, badan aur kapre paak hon. Niyyat kar ke Hajr-e-Aswad se shuru karein aur Kaaba ko baayen haath rakhein (na munh Kaaba ki taraf ho na peeth). Saat chakkar lagayein, har chakkar Hajr-e-Aswad par khatam hota hai. Hijr-e-Ismail (Hateem) ke bahar se guzrein. Tawaf Kaaba aur Maqam-e-Ibrahim ke darmiyan ho; rush ho to Maqam ke peeche se bhi jaiz hai. Masjid ki oopar wali manzilon par Tawaf sahi nahi.": ["Be in wudu or ghusl, with body and clothes pure. Make the niyyat and start from the Black Stone (Hajar al-Aswad), keeping the Kaaba on your left (neither facing the Kaaba nor with your back to it). Go around seven times; each round ends at the Black Stone. Pass outside Hijr Ismail. The Tawaf should be between the Kaaba and Maqam Ibrahim; if it is crowded, going behind the Maqam is also allowed. Tawaf on the upper floors of the mosque is not valid.", "با وضو یا غسل باشید و بدن و لباس پاک باشد. با نیت از حجرالاسود شروع کنید و کعبه را در سمت چپ خود قرار دهید (نه رو به کعبه باشید نه پشت به آن). هفت دور بزنید؛ هر دور به حجرالاسود ختم می‌شود. از بیرون حجر اسماعیل عبور کنید. طواف باید میان کعبه و مقام ابراهیم باشد؛ اگر شلوغ باشد از پشت مقام نیز جایز است. طواف در طبقات بالای مسجد صحیح نیست."],
+"Tawaf karta hon Khana-e-Kaaba ka saat chakkar, Umrah-e-Tamattu ke liye": ["I perform Tawaf of the Holy Kaaba, seven rounds, for Umrah al-Tamattu", "طواف می‌کنم خانه کعبه را هفت شوط، برای عمره تمتع"],
+"Button dabayein: har baar aik chakkar. Sunehra gol nishan aap hain.": ["Press the button: one round each time. The golden circle is you.", "دکمه را بزنید: هر بار یک دور. دایره طلایی شما هستید."],
+"Chaar chakkar ke baad wuzu toot jaaye to wuzu kar ke wahin se poora karein; chaar se pehle toote to naye sire se Tawaf karein.": ["If your wudu breaks after four rounds, make wudu and complete the Tawaf from that point. If it breaks before four rounds, start the Tawaf again from the beginning.", "اگر پس از چهار شوط وضو باطل شود، وضو بگیرید و از همان‌جا طواف را تمام کنید؛ اگر پیش از چهار شوط باطل شود، طواف را از نو به جا آورید."],
+"Badan ya kapron par khoon ho to ungli ke por jitna bhi maaf nahi. Mardon ke liye khatna shart hai.": ["If there is blood on the body or clothes, even an amount as small as a fingertip is not excused. For men, circumcision is a condition.", "اگر بر بدن یا لباس خون باشد، حتی به اندازه بند انگشت هم معفو نیست. برای مردان ختنه شرط است."],
+"Jo chal na sake use kandhon par ya chaarpai par utha kar Tawaf karaya jaaye; naib sirf tab banayein jab yeh bilkul mumkin na ho.": ["A person who cannot walk should be carried on the shoulders or on a cot to perform Tawaf. Appoint a substitute (naib) only when this is completely impossible.", "کسی که نمی‌تواند راه برود، باید او را بر دوش یا روی تخت حمل کنند و طواف دهند؛ فقط وقتی نایب بگیرید که این کار اصلاً ممکن نباشد."],
+"Tawaf ke dauran haiz shuru ho to foran nikal jaayein aur paak ho kar Tawaf karein. Waqt kam ho to Hajj ka ihram baandh kar Arafat chali jaayein, aur Umrah ka Tawaf baad mein Tawaf-e-Hajj se pehle karein; Sa'i aur Taqsir pehle kar sakti hain.": ["If menstruation starts during Tawaf, leave at once and do the Tawaf after becoming pure. If time is short, put on Ihram for Hajj and go to Arafat, and do the Umrah Tawaf later, before the Hajj Tawaf. You may do Sa'i and Taqsir earlier.", "اگر در حین طواف حیض شروع شود، فوراً خارج شوید و پس از پاک شدن طواف کنید. اگر وقت کم است، احرام حج ببندید و به عرفات بروید، و طواف عمره را بعداً پیش از طواف حج به جا آورید؛ سعی و تقصیر را می‌توانید پیش‌تر انجام دهید."],
+"Makkah pohanchte hi Umrah kar lein, der na karein. Mustahab Tawaf ke liye wuzu shart nahi, magar us ki namaz ke liye zaroori hai.": ["Perform Umrah as soon as you reach Makkah; do not delay. Wudu is not a condition for a mustahab (recommended) Tawaf, but it is required for its prayer.", "به محض رسیدن به مکه عمره را انجام دهید و تأخیر نکنید. برای طواف مستحب وضو شرط نیست، اما برای نماز آن لازم است."],
+"Masjid al-Haram ki oopar wali manzil par Tawaf kaisa hai?": ["What is the ruling on Tawaf on the upper floor of Masjid al-Haram?", "طواف در طبقه بالای مسجدالحرام چه حکمی دارد؟"],
+"Bilkul sahi": ["Completely valid", "کاملاً صحیح است"],
+"Sahi nahi": ["Not valid", "صحیح نیست"],
+"Zyada sawab hai": ["More reward", "ثواب بیشتری دارد"],
+"Namaz-e-Tawaf": ["Prayer of Tawaf", "نماز طواف"],
+"Tawaf ke baad Maqam-e-Ibrahim ke peeche, us ke qareeb, do rakat Namaz-e-Tawaf wajib hai, Fajr ki tarah, azan aur iqamat ke baghair. Rush ho to kuch peeche parh lein magar qareeb rehne ki koshish karein. Phir Zamzam peena aur dua karna mustahab hai.": ["After Tawaf, two rak'ats of the Prayer of Tawaf are wajib (obligatory) behind Maqam Ibrahim, close to it. Pray it like Fajr, without adhan and iqamah. If it is crowded, pray a little further back, but try to stay close. Then drinking Zamzam and making dua are mustahab.", "پس از طواف، دو رکعت نماز طواف پشت مقام ابراهیم و نزدیک به آن واجب است، مانند نماز صبح، بدون اذان و اقامه. اگر شلوغ است، کمی عقب‌تر بخوانید اما سعی کنید نزدیک بمانید. سپس نوشیدن زمزم و دعا کردن مستحب است."],
+"Do rakat Namaz-e-Tawaf parhta hon, Umrah-e-Tamattu ke liye": ["I pray two rak'ats of the Prayer of Tawaf, for Umrah al-Tamattu", "دو رکعت نماز طواف می‌خوانم، برای عمره تمتع"],
+"Tarteeb se dabayein": ["Press in order", "به ترتیب بزنید"],
+"Do rakat Namaz-e-Tawaf (wajib)": ["Two rak'ats Prayer of Tawaf (wajib)", "دو رکعت نماز طواف (واجب)"],
+"Zamzam piyein aur dua karein (mustahab)": ["Drink Zamzam and make dua (mustahab)", "زمزم بنوشید و دعا کنید (مستحب)"],
+"Jamaat ke saath parh li ho tab bhi Namaz-e-Tawaf khud dobara parhni hogi.": ["Even if you prayed it in congregation, you must pray the Prayer of Tawaf again yourself.", "حتی اگر نماز طواف را به جماعت خوانده باشید، باید خودتان دوباره آن را بخوانید."],
+"Qirat sahi honi chahiye; shak ho to khud bhi parhein aur kisi ko naib bhi bana dein. Mustahab Tawaf ki namaz masjid mein kahin bhi parh sakte hain.": ["Your recitation must be correct. If in doubt, pray it yourself and also appoint someone as a substitute (naib). The prayer of a mustahab Tawaf can be prayed anywhere in the mosque.", "قرائت باید صحیح باشد؛ اگر شک دارید، هم خودتان بخوانید و هم کسی را نایب بگیرید. نماز طواف مستحب را در هر جای مسجد می‌توان خواند."],
+"Masjid al-Haram ke pathar ke farsh par sajda sahi hai. Sajdagah nikaalne se bachein, kyunke amla be-adabi kar sakta hai. Haath par sajda na karein. Namaz ke waqt masjid mein hon to jamaat mein shareek hon.": ["Sajdah on the stone floor of Masjid al-Haram is valid. Avoid taking out a sajdagah (prayer stone), because the staff may treat it with disrespect. Do not do sajdah on your hand. If you are in the mosque at prayer time, join the congregation.", "سجده بر کف سنگی مسجدالحرام صحیح است. از بیرون آوردن مُهر خودداری کنید، چون ممکن است مأموران بی‌احترامی کنند. بر دست سجده نکنید. اگر هنگام نماز در مسجد هستید، در نماز جماعت شرکت کنید."],
+"Zamzam peete waqt ki dua: اَللّٰهُمَّ اجْعَلْهُ عِلْمًا نَافِعًا وَرِزْقًا وَاسِعًا وَشِفَاءً مِنْ كُلِّ دَاءٍ وَسُقْمٍ": ["Dua when drinking Zamzam: اَللّٰهُمَّ اجْعَلْهُ عِلْمًا نَافِعًا وَرِزْقًا وَاسِعًا وَشِفَاءً مِنْ كُلِّ دَاءٍ وَسُقْمٍ", "دعای هنگام نوشیدن زمزم: اَللّٰهُمَّ اجْعَلْهُ عِلْمًا نَافِعًا وَرِزْقًا وَاسِعًا وَشِفَاءً مِنْ كُلِّ دَاءٍ وَسُقْمٍ"],
+"Namaz-e-Tawaf kahan parhni chahiye?": ["Where should the Prayer of Tawaf be prayed?", "نماز طواف را کجا باید خواند؟"],
+"Ghar ja kar": ["After going home", "پس از رفتن به خانه"],
+"Safa par": ["At Safa", "در صفا"],
+"Maqam-e-Ibrahim ke peeche": ["Behind Maqam Ibrahim", "پشت مقام ابراهیم"],
+"Sa'i": ["Sa'i", "سعی"],
+"Safa aur Marwa": ["Safa and Marwa", "صفا و مروه"],
+"Niyyat kar ke Safa se shuru karein. Safa se Marwa aik chakkar, Marwa se Safa doosra; kul saat chakkar, aakhri chakkar Marwa par khatam. Sa'i ke liye wuzu ya tahaarat shart nahi, aur sawari (wheelchair) par bhi jaiz hai. Safa ya Marwa par baith kar aaram kar sakte hain. Tawaf ke foran baad karna zaroori nahi, magar zyada der na karein.": ["Make the niyyat (intention) and start at Safa. Safa to Marwa is one round, Marwa to Safa is the second. Seven rounds in total; the last round ends at Marwa. Wudu or purity is not a condition for Sa'i, and doing it riding (in a wheelchair) is also allowed. You may sit and rest at Safa or Marwa. It is not necessary to do it right after Tawaf, but do not delay too long.", "با نیت از صفا شروع کنید. از صفا تا مروه یک شوط، از مروه تا صفا شوط دوم؛ در مجموع هفت شوط، و شوط آخر در مروه تمام می‌شود. برای سعی وضو یا طهارت شرط نیست، و سواره (با ویلچر) هم جایز است. می‌توانید در صفا یا مروه بنشینید و استراحت کنید. لازم نیست بلافاصله پس از طواف انجام شود، اما زیاد تأخیر نیندازید."],
+"Sa'i karta hon Safa aur Marwa ke darmiyan saat chakkar, Umrah-e-Tamattu ke liye": ["I perform Sa'i between Safa and Marwa, seven rounds, for Umrah al-Tamattu", "سعی می‌کنم بین صفا و مروه هفت شوط، برای عمره تمتع"],
+"Jis pahari ki taraf jaana hai, us ka button dabayein": ["Press the button of the hill you are going to", "دکمه کوهی را که به سوی آن می‌روید بزنید"],
+"Jo kisi bhi tarah khud Sa'i kar sake (paidal ya sawari par) woh naib na banaye.": ["Anyone who can do Sa'i themselves in any way (walking or riding) should not appoint a substitute (naib).", "کسی که به هر نحو بتواند خودش سعی کند (پیاده یا سواره)، نایب نگیرد."],
+"Haiz wali khatoon Sa'i khud kar sakti hai, kyunke Sa'i ke liye tahaarat shart nahi.": ["A woman in menstruation can do Sa'i herself, because purity is not a condition for Sa'i.", "زن حائض می‌تواند خودش سعی کند، زیرا طهارت در سعی شرط نیست."],
+"Sa'i kahan khatam hoti hai?": ["Where does Sa'i end?", "سعی کجا تمام می‌شود؟"],
+"Marwa par": ["At Marwa", "در مروه"],
+"Kaaba ke paas": ["Near the Kaaba", "کنار کعبه"],
+"Taqsir": ["Taqsir", "تقصیر"],
+"Marwa, Makkah Mukarramah": ["Marwa, Makkah al-Mukarramah", "مروه، مکه مکرمه"],
+"Saatwan chakkar Marwa par khatam kar ke, ihram se nikalne ki niyyat se, sar ya daarhi ke kuch baal ya nakhun kaatein. Umrah-e-Tamattu mein sar mundwana haram hai, aur is mein Tawaf-un-Nisa nahi. Taqsir ke baad ihram ki sab paabandiyan khatam ho jaati hain aur aam kapre pehen sakte hain.": ["After ending the seventh round at Marwa, with the intention of leaving Ihram, cut some hair of the head or beard, or some nails (Taqsir). In Umrah al-Tamattu, shaving the head is haram (forbidden), and there is no Tawaf-un-Nisa in it. After Taqsir, all Ihram restrictions end and you may wear normal clothes.", "پس از پایان شوط هفتم در مروه، به نیت خارج شدن از احرام، مقداری از موی سر یا ریش یا ناخن را کوتاه کنید. در عمره تمتع تراشیدن سر حرام است، و طواف نساء ندارد. پس از تقصیر همه محرمات احرام برطرف می‌شود و می‌توانید لباس معمولی بپوشید."],
+"Taqsir karta hon Umrah-e-Tamattu ke liye": ["I do Taqsir for Umrah al-Tamattu", "تقصیر می‌کنم برای عمره تمتع"],
+"Button dabayein": ["Press the button", "دکمه را بزنید"],
+"Kuch baal ya nakhun katwayein": ["Have some hair or nails cut", "مقداری مو یا ناخن کوتاه کنید"],
+"Umrah-e-Tamattu ke baad Hajj tak bila zaroorat Haram ki hudood se bahar na jaayein, Jeddah bhi nahi.": ["After Umrah al-Tamattu, until Hajj, do not leave the boundaries of the Haram without need, not even to Jeddah.", "پس از عمره تمتع تا حج، بدون ضرورت از محدوده حرم خارج نشوید، حتی به جده."],
+"Umrah-e-Tamattu ke paanch wajib: ihram, Tawaf, Namaz-e-Tawaf, Sa'i aur Taqsir.": ["The five wajib acts of Umrah al-Tamattu: Ihram, Tawaf, Prayer of Tawaf, Sa'i and Taqsir.", "پنج واجب عمره تمتع: احرام، طواف، نماز طواف، سعی و تقصیر."],
+"Taqsir ki dua: اَللّٰهُمَّ اَعْطِنِيْ بِكُلِّ شَعْرَةٍ نُوْرًا يَوْمَ الْقِيَامَةِ": ["Dua for Taqsir: اَللّٰهُمَّ اَعْطِنِيْ بِكُلِّ شَعْرَةٍ نُوْرًا يَوْمَ الْقِيَامَةِ", "دعای تقصیر: اَللّٰهُمَّ اَعْطِنِيْ بِكُلِّ شَعْرَةٍ نُوْرًا يَوْمَ الْقِيَامَةِ"],
+"Umrah-e-Tamattu ke aakhir mein kya karte hain?": ["What is done at the end of Umrah al-Tamattu?", "در پایان عمره تمتع چه می‌کنند؟"],
+"Sar mundwate hain": ["Shave the head", "سر را می‌تراشند"],
+"Taqsir: kuch baal ya nakhun kaat-te hain": ["Taqsir: cut some hair or nails", "تقصیر: مقداری مو یا ناخن کوتاه می‌کنند"],
+"Tawaf-un-Nisa karte hain": ["Perform Tawaf-un-Nisa", "طواف نساء به جا می‌آورند"],
+"Hajj ka Ihram": ["Ihram for Hajj", "احرام حج"],
+"Makkah Mukarramah": ["Makkah al-Mukarramah", "مکه مکرمه"],
+"8 Zul Hijjah": ["8 Zul Hijjah", "۸ ذی‌الحجه"],
+"Hajj-e-Tamattu ka Ihram": ["Ihram for Hajj al-Tamattu", "احرام حج تمتع"],
+"8 Zul Hijjah ko Makkah mein, apni rihaish par ya Masjid al-Haram mein, Hajj-e-Tamattu ka ihram Umrah ke ihram ki tarah baandhein: niyyat karein aur foran Talbiyah parhein (mard buland awaaz se). Zaroorat ho to 9 ki subah bhi baandh sakte hain. Phir Arafat ki taraf rawana hon.": ["On 8 Zul Hijjah in Makkah, at your lodging or in Masjid al-Haram, put on the Ihram for Hajj al-Tamattu the same way as the Umrah Ihram: make the niyyat and recite the Talbiyah at once (men aloud). If needed, you may also put it on the morning of the 9th. Then set off for Arafat.", "روز ۸ ذی‌الحجه در مکه، در محل اقامت خود یا در مسجدالحرام، احرام حج تمتع را مانند احرام عمره ببندید: نیت کنید و فوراً تلبیه بگویید (مردان با صدای بلند). در صورت نیاز صبح روز ۹ هم می‌توانید ببندید. سپس به سوی عرفات حرکت کنید."],
+"Ihram baandhta hon Hajj-e-Tamattu ka": ["I put on Ihram for Hajj al-Tamattu", "احرام می‌بندم برای حج تمتع"],
+"Hajj-e-Tamattu ki niyyat karein": ["Make the niyyat for Hajj al-Tamattu", "نیت حج تمتع کنید"],
+"Arafat rawana hon": ["Set off for Arafat", "به سوی عرفات حرکت کنید"],
+"Hajj ka ihram baandhne ke baad mustahab Tawaf na karein.": ["After putting on Ihram for Hajj, do not perform a mustahab Tawaf.", "پس از بستن احرام حج، طواف مستحب به جا نیاورید."],
+"Jis khatoon ko 10 ke baad haiz ka dar ho aur karwan intezar na kare, woh Arafat jaane se pehle Tawaf-e-Hajj aur us ki namaz kar sakti hai; agar phir haiz na aaye to Mina ke baad yeh aamaal dobara kare.": ["A woman who fears menstruation after the 10th, and whose group will not wait, may perform the Hajj Tawaf and its prayer before going to Arafat. If menstruation then does not come, she should repeat these acts after Mina.", "زنی که بیم دارد پس از روز ۱۰ حائض شود و کاروان منتظر نمی‌ماند، می‌تواند پیش از رفتن به عرفات طواف حج و نماز آن را به جا آورد؛ اگر بعداً حیض نشد، پس از منی این اعمال را دوباره انجام دهد."],
+"Agar khatoon ne Tawaf-un-Nisa Arafat se pehle kar liya to baaqi sab aamaal (Qurbani, Taqsir waghaira) poore hone tak shohar us par halal nahi hota.": ["If a woman has done Tawaf-un-Nisa before Arafat, her husband does not become halal (permitted) for her until all the remaining acts (Qurbani, Taqsir, etc.) are completed.", "اگر زن طواف نساء را پیش از عرفات انجام داده باشد، تا همه اعمال باقی‌مانده (قربانی، تقصیر و غیره) تمام نشود، شوهرش بر او حلال نمی‌شود."],
+"Hajj-e-Tamattu ka ihram kahan baandhte hain?": ["Where do you put on Ihram for Hajj al-Tamattu?", "احرام حج تمتع را کجا می‌بندند؟"],
+"Madinah mein": ["In Madinah", "در مدینه"],
+"Arafat mein": ["In Arafat", "در عرفات"],
+"Makkah mein": ["In Makkah", "در مکه"],
+"Arafat": ["Arafat", "عرفات"],
+"9 Zul Hijjah": ["9 Zul Hijjah", "۹ ذی‌الحجه"],
+"Wuqoof-e-Arafat": ["Staying at Arafat (Wuquf)", "وقوف در عرفات"],
+"9 Zul Hijjah ko zawal se ghuroob-e-aftab tak, qurbatan ilallah ki niyyat se, Arafat ki hudood mein theherna wajib hai. Sirf theherna wajib hai; namaz aur dua mustahab hain. Niyyat zawal ke qareeb karein. Dua, istighfar, Dua-e-Arafah, aur momineen aur Imam-e-Zamana (a.s.) ke zahoor ki dua mein waqt guzaarein. Ghuroob se pehle Arafat na chhorein.": ["On 9 Zul Hijjah, from midday (zawal) until sunset, it is wajib (obligatory) to stay within the boundaries of Arafat, with the niyyat (intention) of qurbatan ilallah (to seek nearness to Allah). Only staying is wajib; prayer and dua are mustahab (recommended). Make the niyyat close to midday. Spend the time in dua, seeking forgiveness (istighfar), Dua Arafah, and praying for the believers and for the reappearance of Imam al-Zaman (a.s.). Do not leave Arafat before sunset.", "روز ۹ ذی‌الحجه، از ظهر (زوال) تا غروب آفتاب، ماندن در محدوده عرفات به نیت قربةً الی الله واجب است. فقط ماندن واجب است؛ نماز و دعا مستحب‌اند. نیت را نزدیک ظهر بکنید. وقت را به دعا، استغفار، دعای عرفه، و دعا برای مؤمنین و ظهور امام زمان (عج) بگذرانید. پیش از غروب، عرفات را ترک نکنید."],
+"Qiyam karta hon Arafat ke maidan mein zawal-e-aftab se Maghrib tak, Hajj-e-Tamattu ke liye": ["I stay in the plain of Arafat from midday until Maghrib, for Hajj al-Tamattu", "وقوف می‌کنم در صحرای عرفات از ظهر تا مغرب، برای حج تمتع"],
+"Dua ka button dabayein aur suraj ko doobte dekhein": ["Press the Dua button and watch the sun set", "دکمه دعا را بزنید و غروب خورشید را ببینید"],
+"Istighfar kiya": ["Sought forgiveness", "استغفار کردم"],
+"Dua-e-Arafah parhi": ["Recited Dua Arafah", "دعای عرفه خواندم"],
+"Waldain ke liye dua ki": ["Prayed for parents", "برای پدر و مادر دعا کردم"],
+"Imam-e-Zamana (a.s.) aur momineen ke liye dua ki": ["Prayed for Imam al-Zaman (a.s.) and the believers", "برای امام زمان (عج) و مؤمنین دعا کردم"],
+"Suraj doob gaya, ab Mash'ar (Muzdalifah) chalein": ["The sun has set. Now go to Mash'ar (Muzdalifah)", "خورشید غروب کرد، حالا به مشعرالحرام (مزدلفه) بروید"],
+"Jo ghuroob se pehle Arafat na pohanch sake, us ke liye raat ko thori der wahan theherna kaafi hai.": ["If someone cannot reach Arafat before sunset, staying there for a short while at night is enough for them.", "کسی که نتواند پیش از غروب به عرفات برسد، برای او کافی است شب مدت کوتاهی آنجا بماند."],
+"Din shar'i 9 Zul Hijjah hona chahiye; Saudi tareekh mein ikhtilaf ho to apne marja ya karwan ke aalim se poochein.": ["The day must be 9 Zul Hijjah by Islamic law. If there is a dispute about the Saudi date, ask your marja or your group's scholar.", "روز باید شرعاً ۹ ذی‌الحجه باشد؛ اگر در تاریخ سعودی اختلاف بود، از مرجع خود یا روحانی کاروان بپرسید."],
+"Arafat mein wajib wuqoof kab tak hai?": ["Until when is the wajib stay at Arafat?", "وقوف واجب در عرفات تا کی است؟"],
+"Zawal se ghuroob-e-aftab tak": ["From midday until sunset", "از ظهر تا غروب آفتاب"],
+"Sirf subah": ["Only morning", "فقط صبح"],
+"Aadhi raat tak": ["Until midnight", "تا نیمه‌شب"],
+"Mash'ar": ["Mash'ar", "مشعر"],
+"Mash'ar al-Haram (Muzdalifah)": ["Mash'ar al-Haram (Muzdalifah)", "مشعرالحرام (مزدلفه)"],
+"10 ki raat aur subah": ["Night and morning of the 10th", "شب و صبح دهم"],
+"Wuqoof-e-Mash'ar": ["Staying at Mash'ar", "وقوف در مشعر"],
+"Ghuroob ke baad Arafat se nikal kar Fajr se pehle Mash'ar al-Haram (Muzdalifah) pohanchein. Maghrib o Isha wahin parhna behtar hai; rush mein der ka dar ho to raaste mein parh lein. 10 Zul Hijjah ko Fajr ki azan (subh-e-sadiq) se tulu-e-aftab tak niyyat ke saath wuqoof wajib hai. Yahin se taqreeban 70 kankariyan chun lein. Khawateen, bache, kamzor aur beemar apne saathiyon samet Fajr se pehle Mina ja sakte hain.": ["After sunset, leave Arafat and reach Mash'ar al-Haram (Muzdalifah) before Fajr. It is better to pray Maghrib and Isha there; if you fear delay in the crowd, pray on the way. On 10 Zul Hijjah, staying with niyyat from the Fajr azan (true dawn) until sunrise is wajib. Pick up about 70 pebbles here. Women, children, the weak and the sick, along with their companions, may go to Mina before Fajr.", "پس از غروب از عرفات خارج شوید و پیش از فجر به مشعرالحرام (مزدلفه) برسید. بهتر است نماز مغرب و عشا را همانجا بخوانید؛ اگر بیم تأخیر در ازدحام هست، در راه بخوانید. روز ۱۰ ذی‌الحجه از اذان صبح (طلوع فجر صادق) تا طلوع آفتاب، وقوف با نیت واجب است. از همینجا حدود ۷۰ سنگریزه جمع کنید. زنان، کودکان، ناتوانان و بیماران همراه با همراهانشان می‌توانند پیش از فجر به منی بروند."],
+"Qiyam karta hon subh-e-sadiq se tulu-e-aftab tak Mash'ar al-Haram mein, Hajj-e-Tamattu ke liye": ["I stay at Mash'ar al-Haram from true dawn until sunrise, for Hajj al-Tamattu", "وقوف می‌کنم از طلوع فجر تا طلوع آفتاب در مشعرالحرام، برای حج تمتع"],
+"Zameen par kankari ko chhooein, ya button dabayein": ["Touch a pebble on the ground, or press the button", "روی سنگریزه زمین بزنید، یا دکمه را فشار دهید"],
+"Asal mein 70 kankariyan chahiyein (kuch zyada rakh lein); yahan mashq ke liye 7.": ["In reality you need 70 pebbles (keep a few extra); here, 7 for practice.", "در واقع ۷۰ سنگریزه لازم است (چند تا اضافه بردارید)؛ اینجا برای تمرین ۷ تا."],
+"Kankariyan Haram ki hudood ki hon, apne mulk se na laayein, pehle istemal na hui hon, aur Jamarat ke paas se na uthayein. Kisi doosre Haji se bhi le sakte hain. Kankari ungli ke por jitni ho.": ["Pebbles must be from within the Haram boundaries. Do not bring them from your country. They must not have been used before. Do not pick them up near the Jamarat. You may also take them from another pilgrim. A pebble should be about the size of a fingertip.", "سنگریزه‌ها باید از محدوده حرم باشند، از کشور خود نیاورید، قبلاً استفاده نشده باشند، و از کنار جمرات برندارید. از حاجی دیگری هم می‌توانید بگیرید. سنگریزه به اندازه بند انگشت باشد."],
+"Majboori mein Hajj sahi rehta hai: Eid ki raat Arafat aur subah Mash'ar mein; ya sirf Eid ki raat Mash'ar mein; ya sirf Eid ki subah Mash'ar mein.": ["If you have no choice, the Hajj is still valid: on Eid night at Arafat and in the morning at Mash'ar; or only on Eid night at Mash'ar; or only on Eid morning at Mash'ar.", "در حال ناچاری حج صحیح است: شب عید در عرفات و صبح در مشعر؛ یا فقط شب عید در مشعر؛ یا فقط صبح عید در مشعر."],
+"Mash'ar ki dua: اَللّٰهُمَّ هٰذِهٖ جُمَعُ، اَللّٰهُمَّ اِنِّيْ اَسْئَلُكَ اَنْ تَجْمَعَ لِيْ فِيْهَا جَوَامِعَ الْخَيْرِ": ["Dua of Mash'ar: اَللّٰهُمَّ هٰذِهٖ جُمَعُ، اَللّٰهُمَّ اِنِّيْ اَسْئَلُكَ اَنْ تَجْمَعَ لِيْ فِيْهَا جَوَامِعَ الْخَيْرِ", "دعای مشعر: اَللّٰهُمَّ هٰذِهٖ جُمَعُ، اَللّٰهُمَّ اِنِّيْ اَسْئَلُكَ اَنْ تَجْمَعَ لِيْ فِيْهَا جَوَامِعَ الْخَيْرِ"],
+"Mash'ar mein wajib wuqoof kab hai?": ["When is the wajib stay at Mash'ar?", "وقوف واجب در مشعر چه وقتی است؟"],
+"Zuhr se Asr tak": ["From Zuhr to Asr", "از ظهر تا عصر"],
+"Subh-e-sadiq se tulu-e-aftab tak": ["From true dawn until sunrise", "از طلوع فجر تا طلوع آفتاب"],
+"Sirf aadhi raat": ["Only midnight", "فقط نیمه‌شب"],
+"Rami": ["Rami", "رمی"],
+"Mina, Jamarat": ["Mina, Jamarat", "منی، جمرات"],
+"Jamrah-e-Aqabah ki Rami": ["Rami of Jamrat al-Aqabah", "رمی جمره عقبه"],
+"Tulu-e-aftab ke baad Mina jaayein. 10 Zul Hijjah ka pehla kaam: sirf Jamrah-e-Aqabah (baray Jamrah) ko saat kankariyan aik aik kar ke maarein; saaton lagni chahiyein. Deewar par lagna kaafi hai, darmiyan mein lage to behtar. Tahaarat ya qibla rukh hona zaroori nahi. Mard Rami din mein karein; khawateen Muzdalifah se aa kar raat ko bhi kar sakti hain.": ["After sunrise, go to Mina. The first act of 10 Zul Hijjah: throw seven pebbles, one by one, at Jamrat al-Aqabah (the big Jamrah) only. All seven must hit. Hitting the wall is enough; hitting the middle is better. Being in a state of purity (taharah) or facing the Qibla is not required. Men should do Rami in the daytime; women coming from Muzdalifah may also do it at night.", "پس از طلوع آفتاب به منی بروید. نخستین عمل روز ۱۰ ذی‌الحجه: فقط به جمره عقبه (جمره بزرگ) هفت سنگریزه یکی‌یکی بزنید؛ هر هفت باید اصابت کند. برخورد به دیوار کافی است، اگر به وسط بخورد بهتر است. طهارت یا رو به قبله بودن لازم نیست. مردان رمی را در روز انجام دهند؛ زنان پس از آمدن از مزدلفه می‌توانند شب هم انجام دهند."],
+"Jamrah-e-Aqabah ko saat kankariyan maarta hon, Hajj-e-Tamattu ke liye": ["I throw seven pebbles at Jamrat al-Aqabah, for Hajj al-Tamattu", "به جمره عقبه هفت سنگریزه می‌زنم، برای حج تمتع"],
+"Sutoon ko chhooein ya button dabayein, saat baar": ["Touch the pillar or press the button, seven times", "ستون را لمس کنید یا دکمه را بزنید، هفت بار"],
+"Oopar wale pul se Rami na karein.": ["Do not do Rami from the upper bridge.", "از پل طبقه بالا رمی نکنید."],
+"Jo 10 ko Mina na pohanch sake, woh agle din pehle Jamrah-e-Aqabah ki qaza Rami kare, phir Qurbani, phir Halq, phir 11 ke aamaal.": ["If someone cannot reach Mina on the 10th, the next day they should first do the make-up (qaza) Rami of Jamrat al-Aqabah, then Qurbani, then Halq, then the acts of the 11th.", "کسی که روز دهم نتواند به منی برسد، روز بعد ابتدا رمی قضای جمره عقبه را انجام دهد، سپس قربانی، سپس حلق، سپس اعمال روز یازدهم."],
+"Rami ki dua: اَللّٰهُمَّ هٰذِهٖ حَصَيَاتِيْ فَاَحْصِهِنَّ لِيْ وَارْفَعْهُنَّ فِيْ عَمَلِيْ": ["Dua of Rami: اَللّٰهُمَّ هٰذِهٖ حَصَيَاتِيْ فَاَحْصِهِنَّ لِيْ وَارْفَعْهُنَّ فِيْ عَمَلِيْ", "دعای رمی: اَللّٰهُمَّ هٰذِهٖ حَصَيَاتِيْ فَاَحْصِهِنَّ لِيْ وَارْفَعْهُنَّ فِيْ عَمَلِيْ"],
+"10 Zul Hijjah ko kis Jamrah ko kankariyan maarte hain?": ["On 10 Zul Hijjah, which Jamrah do you throw pebbles at?", "روز ۱۰ ذی‌الحجه به کدام جمره سنگریزه می‌زنند؟"],
+"Teenon ko": ["All three", "به هر سه"],
+"Kisi ko nahi": ["None", "به هیچ‌کدام"],
+"Sirf Jamrah-e-Aqabah ko": ["Only Jamrat al-Aqabah", "فقط به جمره عقبه"],
+"Qurbani": ["Qurbani (sacrifice)", "قربانی"],
+"Mina": ["Mina", "منی"],
+"Qurbani aur Halq ya Taqsir": ["Qurbani, and Halq or Taqsir", "قربانی و حلق یا تقصیر"],
+"Rami ke baad Qurbani wajib hai: har shakhs ka apna janwar, shirakat jaiz nahi. Qurbani ho jaane ke baad Mina ki hudood ke andar Halq ya Taqsir karein. Jo mard pehli baar Hajj kar rahe hain woh ehtiyatan sar mundwayein; khawateen Taqsir karein. Halq ke baad silay kapre aur saya jaiz ho jaate hain, magar khushbu aur mian biwi ka taalluq abhi haram hain.": ["After Rami, Qurbani (sacrifice) is wajib: each person must have their own animal; sharing is not allowed. After the Qurbani is done, do Halq (shaving the head) or Taqsir (trimming hair) within the boundaries of Mina. Men doing Hajj for the first time should shave the head as ehtiyat (precaution); women do Taqsir. After Halq, stitched clothes and shade become allowed, but perfume and marital relations are still haram (forbidden).", "پس از رمی، قربانی واجب است: هر نفر حیوان خودش، شراکت جایز نیست. پس از انجام قربانی، در محدوده منی حلق یا تقصیر کنید. مردانی که بار اول حج می‌کنند، بنابر احتیاط سر بتراشند؛ زنان تقصیر کنند. پس از حلق، لباس دوخته و سایه حلال می‌شود، اما عطر و رابطه زن و شوهر هنوز حرام است."],
+"Qurbani karta hon Hajj-e-Tamattu ke liye": ["I offer the sacrifice for Hajj al-Tamattu", "قربانی می‌کنم برای حج تمتع"],
+"Teenon kaam sahi tarteeb se dabayein": ["Press the three acts in the correct order", "سه عمل را به ترتیب درست بزنید"],
+"Halq ya Taqsir": ["Halq or Taqsir", "حلق یا تقصیر"],
+"Halq": ["Halq", "حلق"],
+"Janwar be-aib ho: kaana, langra, kaan kata, seeng toota, khassi ya bohat dubla na ho.": ["The animal must be without defect: not one-eyed, lame, with a cut ear, a broken horn, castrated, or very thin.", "حیوان باید بی‌عیب باشد: یک‌چشم، لنگ، گوش‌بریده، شاخ‌شکسته، اخته یا بسیار لاغر نباشد."],
+"Aaj kal mazbah Mina se bahar hai; 29 Zul Hijjah tak ruk kar Mina mein Qurbani mumkin na ho to mojooda mazbah ya Haram mein kahin bhi kar sakte hain. Qurbani ke liye naib bana sakte hain.": ["Nowadays the slaughterhouse is outside Mina. If it is not possible to do the Qurbani in Mina even by waiting until 29 Zul Hijjah, you may do it at the present slaughterhouse or anywhere within the Haram. You may appoint a deputy for the Qurbani.", "امروزه کشتارگاه بیرون از منی است؛ اگر با ماندن تا ۲۹ ذی‌الحجه هم قربانی در منی ممکن نباشد، می‌توانید در کشتارگاه فعلی یا هر جای حرم انجام دهید. برای قربانی می‌توانید نایب بگیرید."],
+"Ehtiyatan gosht ke teen hisse: aik ghareeb momin ko, aik kisi momin ko hadiya, aur aik khud khaayein.": ["As ehtiyat, divide the meat into three parts: one to a poor believer, one as a gift to a believer, and eat one yourself.", "بنابر احتیاط، گوشت سه قسمت شود: یک قسمت به مؤمن فقیر، یک قسمت هدیه به مؤمنی، و یک قسمت را خودتان بخورید."],
+"Paise ya janwar na hon to das roze: teen Makkah mein 7, 8 aur 9 Zul Hijjah ko, aur saat watan wapas aa kar.": ["If you have no money or animal, fast ten days: three in Makkah on 7, 8 and 9 Zul Hijjah, and seven after returning home.", "اگر پول یا حیوان نباشد، ده روز روزه: سه روز در مکه در ۷، ۸ و ۹ ذی‌الحجه، و هفت روز پس از بازگشت به وطن."],
+"Halq ke liye Mina ki hudood mein wapas aayein. Poora sar mundwana behtar hai, chand baal bhi kaafi hain. Apne baal khud bhi kaat sakte hain. Niyyat: Halq (ya Taqsir) karta hon Hajj-e-Tamattu ke liye, Hajj-e-Islam, wajib qurbatan ilallah.": ["Come back within the boundaries of Mina for Halq. Shaving the whole head is better; a few hairs are also enough. You may also cut your own hair. Niyyat: I do Halq (or Taqsir) for Hajj al-Tamattu, Hajjat al-Islam, wajib, qurbatan ilallah.", "برای حلق به محدوده منی برگردید. تراشیدن تمام سر بهتر است، چند تار مو هم کافی است. موی خود را خودتان هم می‌توانید کوتاه کنید. نیت: حلق (یا تقصیر) می‌کنم برای حج تمتع، حجةالاسلام، واجب قربةً الی الله."],
+"Qurbani ki dua: اَللّٰهُمَّ تَقَبَّلْ مِنِّيْ كَمَا تَقَبَّلْتَ مِنْ اِبْرَاهِيْمَ خَلِيْلِكَ": ["Dua for the Qurbani (sacrifice): اَللّٰهُمَّ تَقَبَّلْ مِنِّيْ كَمَا تَقَبَّلْتَ مِنْ اِبْرَاهِيْمَ خَلِيْلِكَ", "دعای قربانی: اَللّٰهُمَّ تَقَبَّلْ مِنِّيْ كَمَا تَقَبَّلْتَ مِنْ اِبْرَاهِيْمَ خَلِيْلِكَ"],
+"Qurbani ke liye paise ya janwar na ho to kya karein?": ["If you have no money or animal for the Qurbani, what should you do?", "اگر برای قربانی پول یا حیوان نداشته باشید، چه کنید؟"],
+"Kuch na karein": ["Do nothing", "کاری نکنید"],
+"Das roze: teen Makkah mein, saat watan mein": ["Ten fasts: three in Makkah, seven at home", "ده روز روزه: سه روز در مکه، هفت روز در وطن"],
+"Sirf dua karein": ["Only make dua", "فقط دعا کنید"],
+"Tawaf-un-Nisa": ["Tawaf-un-Nisa", "طواف نساء"],
+"10, 11 ya 12 ke baad": ["On the 10th, 11th, or after the 12th", "روز ۱۰، ۱۱ یا پس از ۱۲"],
+"Aamaal-e-Makkah aur Tawaf-un-Nisa": ["Acts in Makkah and Tawaf-un-Nisa", "اعمال مکه و طواف نساء"],
+"Mina ke baad Makkah ja kar paanch kaam tarteeb se karein: Tawaf-e-Hajj, us ki do rakat namaz, Sa'i, Tawaf-un-Nisa, aur us ki do rakat namaz. Tareeqa Umrah wala hai, sirf niyyat Hajj-e-Tamattu ki. 10 ko waqt ho to usi din ja kar ghuroob se pehle Mina laut aayein; warna 11 ko Rami ke baad, ya 12 ke baad. Jaldi behtar hai, majboori mein 29 Zul Hijjah tak. Tawaf-e-Hajj ke baad khushbu halal ho jaati hai, aur Tawaf-un-Nisa aur us ki namaz ke baad mian biwi aik doosre par halal.": ["After Mina, go to Makkah and do five acts in order: Tawaf of Hajj, its two-rakat prayer, Sa'i, Tawaf-un-Nisa, and its two-rakat prayer. The method is the same as in Umrah; only the niyyat (intention) is for Hajj al-Tamattu. If you have time on the 10th, go that same day and return to Mina before sunset; otherwise go on the 11th after Rami, or after the 12th. Going early is better; if you cannot, you may go until 29 Zul Hijjah. After the Tawaf of Hajj, perfume becomes halal. After Tawaf-un-Nisa and its prayer, husband and wife become halal for each other.", "پس از منی به مکه بروید و پنج عمل را به ترتیب انجام دهید: طواف حج، دو رکعت نماز آن، سعی، طواف نساء، و دو رکعت نماز آن. روش همان روش عمره است، فقط نیت برای حج تمتع است. اگر روز ۱۰ وقت دارید، همان روز بروید و پیش از غروب به منی برگردید؛ وگرنه روز ۱۱ پس از رمی، یا پس از ۱۲. زودتر انجام دادن بهتر است، و در صورت ناچاری تا ۲۹ ذی‌الحجه. پس از طواف حج، بوی خوش حلال می‌شود، و پس از طواف نساء و نماز آن، زن و شوهر بر یکدیگر حلال می‌شوند."],
+"Tawaf-un-Nisa karta hon saat chakkar, Hajj-e-Tamattu ke liye": ["I perform Tawaf-un-Nisa, seven rounds, for Hajj al-Tamattu", "طواف نساء به جا می‌آورم هفت شوط، برای حج تمتع"],
+"Paanchon kaam sahi tarteeb se dabayein": ["Tap all five acts in the correct order", "هر پنج عمل را به ترتیب درست بزنید"],
+"Tawaf-e-Hajj": ["Tawaf of Hajj", "طواف حج"],
+"Namaz-e-Tawaf-e-Hajj": ["Prayer of Tawaf of Hajj", "نماز طواف حج"],
+"Namaz-e-Tawaf-un-Nisa": ["Prayer of Tawaf-un-Nisa", "نماز طواف نساء"],
+"Namaz": ["Prayer", "نماز"],
+"Nisa": ["Nisa", "نساء"],
+"Tawaf-un-Nisa mard, aurat aur bachon sab par wajib hai.": ["Tawaf-un-Nisa is wajib (obligatory) for everyone: men, women and children.", "طواف نساء بر همه، مرد و زن و کودک، واجب است."],
+"Jaan boojh kar (masla na jaanne ki wajah se bhi) Tawaf-un-Nisa chhora to khud ja kar karna hoga; bhool gaye ya majboor the to naib bana sakte hain.": ["If you left Tawaf-un-Nisa on purpose (even because you did not know the ruling), you must go back and do it yourself. If you forgot or could not do it, you may appoint a deputy (naib).", "اگر طواف نساء را عمداً (حتی به سبب ندانستن مسئله) ترک کردید، باید خودتان بروید و انجام دهید؛ اگر فراموش کردید یا ناچار بودید، می‌توانید نایب بگیرید."],
+"Haiz ki wajah se khatoon Tawaf na kar sake aur karwan na ruke to Tawaf aur us ki namaz ke liye naib banaye, aur Sa'i khud kare.": ["If a woman cannot do Tawaf because of her period (haiz) and her group cannot wait, she should appoint a deputy for the Tawaf and its prayer, and do Sa'i herself.", "اگر بانویی به سبب حیض نتواند طواف کند و کاروان نماند، برای طواف و نماز آن نایب بگیرد و سعی را خودش انجام دهد."],
+"11 ki raat aadhi raat ke baad bhi Mina se Makkah ja sakte hain, basharte ke din mein 11 ki Rami ke liye wapas aa jaayein.": ["On the night of the 11th, you may also go from Mina to Makkah after midnight, as long as you come back during the day for the Rami of the 11th.", "در شب ۱۱ پس از نیمه‌شب نیز می‌توانید از منی به مکه بروید، به شرط آنکه در روز برای رمی روز ۱۱ برگردید."],
+"Tawaf-un-Nisa kab hota hai?": ["When is Tawaf-un-Nisa done?", "طواف نساء چه زمانی انجام می‌شود؟"],
+"Hajj ki Sa'i ke baad": ["After the Sa'i of Hajj", "پس از سعی حج"],
+"Umrah-e-Tamattu mein": ["In Umrah al-Tamattu", "در عمره تمتع"],
+"Arafat se pehle": ["Before Arafat", "پیش از عرفات"],
+"Mina ki raatein": ["Nights in Mina", "شب‌های منی"],
+"11 aur 12 Zul Hijjah": ["11th and 12th Zul Hijjah", "۱۱ و ۱۲ ذی‌الحجه"],
+"Mina mein raat aur teenon Jamarat": ["Night in Mina and all three Jamarat", "شب در منی و هر سه جمره"],
+"11 aur 12 ki raatein Mina mein guzaarna wajib hai: ya shuru ki aadhi raat (ghuroob se aadhi raat tak), ya aadhi raat se Fajr tak. Dono din tulu-e-aftab ke baad teenon Jamarat ko saat saat kankariyan maarein: pehle chhota (Oola), phir darmiyana (Wusta), aakhir mein Jamrah-e-Aqabah; har Jamrah ki alag niyyat. 12 ko Rami ke baad zawal (Zuhr ki azan) tak rukein, phir nikal sakte hain.": ["Spending the nights of the 11th and 12th in Mina is wajib: either the first half of the night (from sunset to midnight), or from midnight to Fajr. On both days, after sunrise, throw seven pebbles at each of the three Jamarat: first the small one (Oola), then the middle one (Wusta), and last Jamrat al-Aqabah. Make a separate niyyat for each Jamrah. On the 12th, after Rami, stay until zawal (the Zuhr azan); then you may leave.", "گذراندن شب‌های ۱۱ و ۱۲ در منی واجب است: یا نیمه اول شب (از غروب تا نیمه‌شب)، یا از نیمه‌شب تا فجر. در هر دو روز پس از طلوع آفتاب به هر سه جمره هفت هفت سنگریزه بزنید: اول جمره کوچک (اولی)، سپس جمره میانی (وسطی)، و در آخر جمره عقبه؛ برای هر جمره نیتی جداگانه. روز ۱۲ پس از رمی تا ظهر (اذان ظهر) بمانید، سپس می‌توانید خارج شوید."],
+"Mina mein qiyam karta hon gyarahvin (barahvin) ki raat, Hajj-e-Tamattu ke liye": ["I stay in Mina on the night of the 11th (12th), for Hajj al-Tamattu", "در منی بیتوته می‌کنم شب یازدهم (دوازدهم)، برای حج تمتع"],
+"Tarteeb se: har Jamrah ko saat kankariyan": ["In order: seven pebbles at each Jamrah", "به ترتیب: به هر جمره هفت سنگریزه"],
+"12 ko Maghrib se pehle Mina ki hudood se nikalna zaroori hai; warna 13 ki raat bhi wahin guzaarein aur 13 ko teenon Jamarat ki Rami karein.": ["On the 12th you must leave the limits of Mina before Maghrib. Otherwise, spend the night of the 13th there too, and do Rami of all three Jamarat on the 13th.", "روز ۱۲ باید پیش از مغرب از محدوده منی خارج شوید؛ وگرنه شب ۱۳ را نیز همان‌جا بگذرانید و روز ۱۳ هر سه جمره را رمی کنید."],
+"11 ko Makkah gaye to ghuroob se pehle Mina ki hudood mein wapas aa kar raat guzaarein.": ["If you went to Makkah on the 11th, come back within the limits of Mina before sunset and spend the night there.", "اگر روز ۱۱ به مکه رفتید، پیش از غروب به محدوده منی برگردید و شب را آنجا بگذرانید."],
+"Mina ki raat mein kitna theherna wajib hai?": ["How much of the night in Mina is it wajib to stay?", "در شب منی چه مقدار ماندن واجب است؟"],
+"Poori raat jaagna": ["Staying awake all night", "تمام شب بیدار ماندن"],
+"Aadhi raat: shuru ki ya aakhri": ["Half the night: the first or the last half", "نیمی از شب: نیمه اول یا نیمه دوم"],
+"Sirf aik ghanta": ["Only one hour", "فقط یک ساعت"],
+"Tawaf-e-Wida": ["Farewell Tawaf (Tawaf al-Wida)", "طواف وداع"],
+"Wapsi se pehle": ["Before going home", "پیش از بازگشت"],
+"Tawaf-e-Wida mustahab hai, wajib nahi. Makkah se rukhsat hote waqt saat chakkar ka Tawaf aur do rakat namaz parhein, phir Hijr-e-Ismail mein Mizab-e-Rahmat ke neeche dua karein ke Allah phir bulaye, aur Imam-e-Zamana (a.s.) ke zahoor ki dua karein.": ["Farewell Tawaf is mustahab (recommended), not wajib. When leaving Makkah, do a Tawaf of seven rounds and pray two rakat. Then, in Hijr Ismail under the Mizab al-Rahmah (golden waterspout), pray that Allah calls you again, and pray for the reappearance of Imam al-Zaman (a.s.).", "طواف وداع مستحب است، نه واجب. هنگام وداع با مکه، طوافی هفت شوط و دو رکعت نماز به جا آورید، سپس در حجر اسماعیل زیر ناودان رحمت دعا کنید که خداوند دوباره شما را دعوت کند، و برای ظهور امام زمان (عج) دعا کنید."],
+"Button dabayein: har baar aik chakkar": ["Tap the button: one round each time", "دکمه را بزنید: هر بار یک شوط"],
+"Makkah se nikalte waqt Zamzam pi kar kahein: آئِبُوْنَ تَائِبُوْنَ عَابِدُوْنَ لِرَبِّنَا حَامِدُوْنَ": ["When leaving Makkah, drink Zamzam and say: آئِبُوْنَ تَائِبُوْنَ عَابِدُوْنَ لِرَبِّنَا حَامِدُوْنَ", "هنگام خروج از مکه، آب زمزم بنوشید و بگویید: آئِبُوْنَ تَائِبُوْنَ عَابِدُوْنَ لِرَبِّنَا حَامِدُوْنَ"],
+"Madinah Munawwarah ki ziyarat (Hajj se pehle ya baad) bohat takeed wala mustahab hai; wahan chaalees namazein parhna shart nahi. Jannat-ul-Baqi, Shuhada-e-Uhud, Masjid-e-Quba aur Masjid-e-Qiblatain ki ziyarat karein. Ziyaratein Manasik ke safha 53 se 65 par hain.": ["Visiting Madinah Munawwarah (before or after Hajj) is a strongly emphasized mustahab act. Praying forty prayers there is not a condition. Visit Jannat al-Baqi, the Martyrs of Uhud, Masjid Quba and Masjid al-Qiblatain. The ziyarat texts are on pages 53 to 65 of the Manasik.", "زیارت مدینه منوره (پیش یا پس از حج) مستحبی بسیار مؤکد است؛ خواندن چهل نماز در آنجا شرط نیست. بقیع، شهدای احد، مسجد قبا و مسجد ذوقبلتین را زیارت کنید. زیارت‌نامه‌ها در صفحات ۵۳ تا ۶۵ مناسک آمده است."],
+"Fiqh-e-Jafariya mein Tawaf-e-Wida kaisa hai?": ["In Ja'fari fiqh, what is the ruling on the Farewell Tawaf?", "در فقه جعفری حکم طواف وداع چیست؟"],
+"Mustahab": ["Mustahab", "مستحب"],
+"Wajib": ["Wajib", "واجب"],
+"Mana": ["Forbidden", "ممنوع"],
+"Hajj Mubarak": ["Hajj Mubarak", "حج مبارک"],
+"Mubarak ho": ["Congratulations", "مبارک باشد"],
+"Hajj Mubarak!": ["Hajj Mubarak!", "حج مبارک!"],
+"Aap ne Hajj-e-Tamattu ke saare marahil tarteeb se seekh liye. Allah Ta'ala aap ko Hajj-e-Maqbool naseeb farmaye.": ["You have learned all the stages of Hajj al-Tamattu in order. May Allah grant you an accepted Hajj.", "شما همه مراحل حج تمتع را به ترتیب آموختید. خداوند متعال حج مقبول نصیبتان فرماید."],
+"Hajj us par wajib hai jis ke paas istita'at ho (kharch, sehat aur mehfooz raasta), aur use taalna jaiz nahi. Khatoon ke liye mehram shart nahi, sirf hifazat. Khums ka saal aa gaya ho to pehle khums ada karein.": ["Hajj is wajib for anyone who has the ability (istita'ah): the money, the health and a safe route. Delaying it is not allowed. For a woman, a mahram is not a condition; only her safety is. If your khums year has come, pay khums first.", "حج بر کسی واجب است که استطاعت داشته باشد (هزینه، سلامتی و راه امن)، و به تأخیر انداختن آن جایز نیست. برای بانوان، همراه بودن محرم شرط نیست، فقط امنیت شرط است. اگر سال خمسی فرا رسیده، ابتدا خمس را بپردازید."],
+"Niyabat (Hajj-e-Badal): zinda shakhs ka wajib Hajj koi aur tabhi kar sakta hai jab woh khud bilkul mazoor ho; marhoom ya mustahab Hajj ke liye hamesha jaiz. Niyyat mein us shakhs ka naam lein.": ["Niyabat (Hajj on behalf of another): someone else may do the wajib Hajj of a living person only if that person is completely unable to go. For a deceased person, or for a mustahab Hajj, it is always allowed. Say that person's name in the niyyat.", "نیابت (حج نیابتی): حج واجب شخص زنده را دیگری تنها زمانی می‌تواند انجام دهد که آن شخص خودش کاملاً معذور باشد؛ برای متوفی یا حج مستحب همیشه جایز است. در نیت، نام آن شخص را ببرید."],
+"Naib aaqil, baligh, momin aur masail jaanne wala ho, aur khud us par Hajj wajib na ho. Mard aurat ka aur aurat mard ki naib ban sakti hai. Kaffara naib apne paison se dega.": ["The deputy must be sane, adult, a believer (momin) and know the rulings, and Hajj must not be wajib on the deputy himself. A man can be a deputy for a woman, and a woman for a man. The deputy pays any kaffarah from his own money.", "نایب باید عاقل، بالغ، مؤمن و آشنا به مسائل باشد، و حج بر خودش واجب نباشد. مرد می‌تواند نایب زن، و زن می‌تواند نایب مرد شود. کفاره را نایب از مال خودش می‌پردازد."],
+"Chhota": ["Small", "کوچک"],
+"Darmiyana": ["Middle", "میانی"],
+"Bara": ["Large", "بزرگ"],
+"Hajr-e-Aswad": ["Black Stone (Hajar al-Aswad)", "حجرالاسود"],
+"Hateem": ["Hijr Ismail", "حجر اسماعیل"],
+"Rukn-e-Yamani": ["Yemeni Corner (Rukn al-Yamani)", "رکن یمانی"],
+"Maqam-e-Ibrahim": ["Maqam Ibrahim", "مقام ابراهیم"],
+"Zamzam": ["Zamzam", "زمزم"],
+"Safa": ["Safa", "صفا"],
+"Marwa": ["Marwah", "مروه"],
+"Hari battiyan": ["Green lights", "چراغ‌های سبز"],
+"Umrah-e-Tamattu mukammal": ["Umrah al-Tamattu complete", "عمره تمتع کامل شد"],
+"Jabal-e-Rahmat": ["Jabal al-Rahmah (Mount of Mercy)", "جبل‌الرحمه"],
+"Jamrah-e-Aqabah (Bara)": ["Jamrat al-Aqabah (Large)", "جمره عقبه (بزرگ)"],
+"Miqat ki masjid": ["Miqat mosque", "مسجد میقات"],
+"Mash'ar al-Haram": ["Mash'ar al-Haram (Muzdalifah)", "مشعرالحرام"],
+"Jamrah-e-Aqabah": ["Jamrat al-Aqabah", "جمره عقبه"],
+"Aik chakkar lagayein": ["Do one round", "یک شوط بزنید"],
+"Safa ki taraf": ["Towards Safa", "به سوی صفا"],
+"Marwa ki taraf": ["Towards Marwah", "به سوی مروه"],
+"Dua karein": ["Make dua", "دعا کنید"],
+"Aik kankari uthayein": ["Pick up a pebble", "یک سنگریزه بردارید"],
+"Kankari maarein": ["Throw the pebble", "سنگریزه بزنید"]};
+const NY=(u,r)=>{const x=TR[r]||[r,u],h=TR[HI[1]]||[HI[1],HI[0]];return [u+'، '+HI[0],r+', '+HI[1],x[0]+', '+h[0],x[1]+'، '+h[1]]};
+const P=[
+{k:'steps',sc:'miqat',sh:['احرام','Ihram'],pl:['میقات','Miqat'],dy:['عمرۂ تمتع','Umrah-e-Tamattu'],ti:['احرام، نیت اور تلبیہ','Ihram, Niyyat aur Talbiyah'],
+ bd:['میقات (مدینہ سے آئیں تو مسجدِ شجرہ، جدہ سے آئیں تو جحفہ) پر احرام باندھیں؛ میقات سے پہلے یا بعد احرام صحیح نہیں، البتہ نذر کر کے اپنے شہر یا جہاز سے باندھ سکتے ہیں۔ غسل اور دو رکعت نمازِ احرام مستحب ہیں۔ مرد سلے کپڑے اتار کر دو بغیر سلی چادریں پہنیں (تہبند اور چادر)؛ خواتین اپنے عام کپڑوں میں احرام باندھیں، بہتر ہے کالے نہ ہوں۔ نیت کے فوراً بعد تلبیہ پڑھیں۔ احرام کے تین واجب ہیں: لباس، نیت اور تلبیہ۔ مرد سر نہ ڈھانپیں اور دن کے سفر میں چھت والی گاڑی میں نہ بیٹھیں؛ خواتین چہرہ کپڑے سے نہ ڈھانپیں۔ مکہ پہنچنے تک تلبیہ پڑھتے رہیں۔','Miqat (Madinah se aayein to Masjid-e-Shajarah, Jeddah se aayein to Juhfa) par ihram baandhein; miqat se pehle ya baad ihram sahi nahi, albatta nazr kar ke apne shehar ya jahaz se baandh sakte hain. Ghusl aur do rakat Namaz-e-Ihram mustahab hain. Mard silay kapre utaar kar do baghair silay chaadarein pehnein (tehband aur chaadar); khawateen apne aam kapron mein ihram baandhein, behtar hai kaale na hon. Niyyat ke foran baad Talbiyah parhein. Ihram ke teen wajib hain: libas, niyyat aur Talbiyah. Mard sar na dhaanpein aur din ke safar mein chhat wali gaari mein na baithein; khawateen chehra kapre se na dhaanpein. Makkah pohanchne tak Talbiyah parhte rahein.'],
+ ny:NY('احرام باندھتا ہوں عمرۂ تمتع کا','Ihram baandhta hon Umrah-e-Tamattu ka'),
+ ar:TAL,task:['نیچے دیے گئے کام ترتیب سے دبائیں','Neeche diye gaye kaam tarteeb se dabayein'],
+ steps:[['غسل کریں (مستحب)','Ghusl karein (mustahab)'],['احرام کی چادریں پہنیں','Ihram ki chaadarein pehnein'],['دو رکعت نمازِ احرام (مستحب)','Do rakat Namaz-e-Ihram (mustahab)'],['عمرۂ تمتع کی نیت کریں','Umrah-e-Tamattu ki niyyat karein'],['تلبیہ پڑھیں','Talbiyah parhein']],
+ ms:[
+  ['سایہ: یہ حکم صرف مردوں کے لیے ہے، خواتین اور بچوں کے لیے نہیں۔ رات کو چھت والی گاڑی میں سفر جائز ہے۔ منزل پر پہنچ کر (مکہ، منیٰ، عرفات، مزدلفہ) سایہ اور چھتری جائز ہیں۔ دن میں سایہ لیا تو ایک بکری کفارہ، چاہے کئی بار ہو؛ یہ کہیں بھی ذبح کر سکتے ہیں۔','Saya: yeh hukm sirf mardon ke liye hai, khawateen aur bachon ke liye nahi. Raat ko chhat wali gaari mein safar jaiz hai. Manzil par pohanch kar (Makkah, Mina, Arafat, Muzdalifah) saya aur chhatri jaiz hain. Din mein saya liya to aik bakri kaffara, chahe kai baar ho; yeh kahin bhi zibah kar sakte hain.','10، 27، 32'],
+  ['حیض والی خاتون بھی احرام باندھ سکتی ہے، طواف پاک ہونے کے بعد کرے گی۔ مسجدِ شجرہ میں وہ مسجد کے باہر سے احرام باندھے۔','Haiz wali khatoon bhi ihram baandh sakti hai, Tawaf paak hone ke baad karegi. Masjid-e-Shajarah mein woh masjid ke bahar se ihram baandhe.','23'],
+  ['احرام کی چادریں بدل اور دھو سکتے ہیں۔ پیسوں کی پیٹی جائز ہے، مگر جس چمڑے کا ذبیحہ معلوم نہ ہو وہ پیٹی نہ پہنیں۔ سوتے وقت بھی مرد کا سر اور عورت کا چہرہ نہ ڈھکے۔','Ihram ki chaadarein badal aur dho sakte hain. Paison ki peti jaiz hai, magar jis chamre ka zabiha maloom na ho woh peti na pehnein. Sote waqt bhi mard ka sar aur aurat ka chehra na dhake.','26، 48'],
+  ['مرد اور عورت دونوں پر حرام: شکار، میاں بیوی کا تعلق، نکاح، خوشبو، آئینہ دیکھنا، زینت کی انگوٹھی یا مہندی، تیل ملنا، بال یا ناخن کاٹنا، خون نکالنا، جھوٹ اور گالی، بلا ضرورت قسم، جوئیں مارنا، ہتھیار ساتھ رکھنا، حرم کے درخت کاٹنا۔','Mard aur aurat dono par haram: shikar, mian biwi ka taalluq, nikah, khushbu, aaina dekhna, zeenat ki angoothi ya mehndi, tel malna, baal ya nakhun kaatna, khoon nikaalna, jhoot aur gaali, bila zaroorat qasam, jooein maarna, hathiyar saath rakhna, Haram ke darakht kaatna.','24، 25'],
+  ['صرف مردوں پر حرام: سلے کپڑے، سر ڈھانپنا (سر پر بوجھ رکھنا بھی)، پاؤں کا اوپر والا حصہ ڈھانپنے والے جوتے یا موزے، اور دن کے سفر میں سایہ۔','Sirf mardon par haram: silay kapre, sar dhaanpna (sar par bojh rakhna bhi), paaon ka oopar wala hissa dhaanpne wale jootay ya moze, aur din ke safar mein saya.','24، 32'],
+  ['کچھ کفارے: خوشبو، سلے کپڑے، سر ڈھانپنا یا پورا سر منڈوانا: ایک بکری۔ ایک ناخن: ایک مُد (تقریباً تین پاؤ) اناج؛ سارے ناخن: ایک بکری۔ چند بال گرانا یا جوں مارنا: مٹھی بھر گیہوں۔ جھوٹ اور گالی: استغفار۔ زیادہ تر کاموں میں بھول یا مسئلہ نہ جاننے پر کفارہ نہیں؛ تفصیل مناسک میں دیکھیں۔','Kuch kaffare: khushbu, silay kapre, sar dhaanpna ya poora sar mundwana: aik bakri. Aik nakhun: aik mudd (taqreeban teen pao) anaaj; saare nakhun: aik bakri. Chand baal giraana ya joon maarna: mutthi bhar gehoon. Jhoot aur gaali: istighfar. Zyada tar kaamon mein bhool ya masla na jaanne par kaffara nahi; tafseel Manasik mein dekhein.','30-34'],
+  ['احرام کے بغیر مکہ میں داخل ہونا حرام ہے، سوائے اس کے کہ پچھلے عمرہ کو ایک مہینہ نہ گزرا ہو۔','Ihram ke baghair Makkah mein daakhil hona haram hai, siwaye is ke ke pichle Umrah ko aik mahina na guzra ho.','10، 26']],
+ q:[['احرام میں مرد کے لیے کیا منع ہے؟','Ihram mein mard ke liye kya mana hai?'],[['سر ڈھانپنا','Sar dhaanpna'],['تلبیہ پڑھنا','Talbiyah parhna'],['دعا کرنا','Dua karna']],0]},
+{k:'tawaf',sc:'tawaf',need:7,sh:['طواف','Tawaf'],pl:MH,dy:['عمرۂ تمتع','Umrah-e-Tamattu'],ti:['طوافِ عمرہ','Tawaf-e-Umrah'],
+ bd:['وضو یا غسل کے ساتھ، بدن اور کپڑے پاک ہوں۔ نیت کر کے حجرِ اسود سے شروع کریں اور کعبہ کو بائیں ہاتھ رکھیں (نہ منہ کعبہ کی طرف ہو نہ پیٹھ)۔ سات چکر لگائیں، ہر چکر حجرِ اسود پر ختم ہوتا ہے۔ حجرِ اسماعیل (حطیم) کے باہر سے گزریں۔ طواف کعبہ اور مقامِ ابراہیم کے درمیان ہو؛ رش ہو تو مقام کے پیچھے سے بھی جائز ہے۔ مسجد کی اوپر والی منزلوں پر طواف صحیح نہیں۔','Wuzu ya ghusl ke saath, badan aur kapre paak hon. Niyyat kar ke Hajr-e-Aswad se shuru karein aur Kaaba ko baayen haath rakhein (na munh Kaaba ki taraf ho na peeth). Saat chakkar lagayein, har chakkar Hajr-e-Aswad par khatam hota hai. Hijr-e-Ismail (Hateem) ke bahar se guzrein. Tawaf Kaaba aur Maqam-e-Ibrahim ke darmiyan ho; rush ho to Maqam ke peeche se bhi jaiz hai. Masjid ki oopar wali manzilon par Tawaf sahi nahi.'],
+ ny:NY('طواف کرتا ہوں خانۂ کعبہ کا سات چکر، عمرۂ تمتع کے لیے','Tawaf karta hon Khana-e-Kaaba ka saat chakkar, Umrah-e-Tamattu ke liye'),
+ ar:BA,task:['بٹن دبائیں: ہر بار ایک چکر۔ سنہرا گول نشان آپ ہیں۔','Button dabayein: har baar aik chakkar. Sunehra gol nishan aap hain.'],
+ ms:[
+  ['چار چکر کے بعد وضو ٹوٹ جائے تو وضو کر کے وہیں سے پورا کریں؛ چار سے پہلے ٹوٹے تو نئے سرے سے طواف کریں۔','Chaar chakkar ke baad wuzu toot jaaye to wuzu kar ke wahin se poora karein; chaar se pehle toote to naye sire se Tawaf karein.','35'],
+  ['بدن یا کپڑوں پر خون ہو تو انگلی کے پور جتنا بھی معاف نہیں۔ مردوں کے لیے ختنہ شرط ہے۔','Badan ya kapron par khoon ho to ungli ke por jitna bhi maaf nahi. Mardon ke liye khatna shart hai.','19، 36'],
+  ['جو چل نہ سکے اسے کندھوں پر یا چارپائی پر اٹھا کر طواف کرایا جائے؛ نائب صرف تب بنائیں جب یہ بالکل ممکن نہ ہو۔','Jo chal na sake use kandhon par ya chaarpai par utha kar Tawaf karaya jaaye; naib sirf tab banayein jab yeh bilkul mumkin na ho.','37'],
+  ['طواف کے دوران حیض شروع ہو تو فوراً نکل جائیں اور پاک ہو کر طواف کریں۔ وقت کم ہو تو حج کا احرام باندھ کر عرفات چلی جائیں، اور عمرہ کا طواف بعد میں طوافِ حج سے پہلے کریں؛ سعی اور تقصیر پہلے کر سکتی ہیں۔','Tawaf ke dauran haiz shuru ho to foran nikal jaayein aur paak ho kar Tawaf karein. Waqt kam ho to Hajj ka ihram baandh kar Arafat chali jaayein, aur Umrah ka Tawaf baad mein Tawaf-e-Hajj se pehle karein; Sa\'i aur Taqsir pehle kar sakti hain.','35، 36'],
+  ['مکہ پہنچتے ہی عمرہ کر لیں، دیر نہ کریں۔ مستحب طواف کے لیے وضو شرط نہیں، مگر اس کی نماز کے لیے ضروری ہے۔','Makkah pohanchte hi Umrah kar lein, der na karein. Mustahab Tawaf ke liye wuzu shart nahi, magar us ki namaz ke liye zaroori hai.','36']],
+ q:[['مسجد الحرام کی اوپر والی منزل پر طواف کیسا ہے؟','Masjid al-Haram ki oopar wali manzil par Tawaf kaisa hai?'],[['بالکل صحیح','Bilkul sahi'],['صحیح نہیں','Sahi nahi'],['زیادہ ثواب ہے','Zyada sawab hai']],1]},
+{k:'steps',sc:'maqam',sh:['نمازِ طواف','Namaz-e-Tawaf'],pl:MH,dy:['عمرۂ تمتع','Umrah-e-Tamattu'],ti:['نمازِ طواف','Namaz-e-Tawaf'],
+ bd:['طواف کے بعد مقامِ ابراہیم کے پیچھے، اس کے قریب، دو رکعت نمازِ طواف واجب ہے، فجر کی طرح، اذان اور اقامت کے بغیر۔ رش ہو تو کچھ پیچھے پڑھ لیں مگر قریب رہنے کی کوشش کریں۔ پھر زمزم پینا اور دعا کرنا مستحب ہے۔','Tawaf ke baad Maqam-e-Ibrahim ke peeche, us ke qareeb, do rakat Namaz-e-Tawaf wajib hai, Fajr ki tarah, azan aur iqamat ke baghair. Rush ho to kuch peeche parh lein magar qareeb rehne ki koshish karein. Phir Zamzam peena aur dua karna mustahab hai.'],
+ ny:NY('دو رکعت نمازِ طواف پڑھتا ہوں، عمرۂ تمتع کے لیے','Do rakat Namaz-e-Tawaf parhta hon, Umrah-e-Tamattu ke liye'),
+ task:['ترتیب سے دبائیں','Tarteeb se dabayein'],steps:[['دو رکعت نمازِ طواف (واجب)','Do rakat Namaz-e-Tawaf (wajib)'],['زمزم پئیں اور دعا کریں (مستحب)','Zamzam piyein aur dua karein (mustahab)']],
+ ms:[
+  ['جماعت کے ساتھ پڑھ لی ہو تب بھی نمازِ طواف خود دوبارہ پڑھنی ہوگی۔','Jamaat ke saath parh li ho tab bhi Namaz-e-Tawaf khud dobara parhni hogi.','37'],
+  ['قراءت صحیح ہونی چاہیے؛ شک ہو تو خود بھی پڑھیں اور کسی کو نائب بھی بنا دیں۔ مستحب طواف کی نماز مسجد میں کہیں بھی پڑھ سکتے ہیں۔','Qirat sahi honi chahiye; shak ho to khud bhi parhein aur kisi ko naib bhi bana dein. Mustahab Tawaf ki namaz masjid mein kahin bhi parh sakte hain.','37'],
+  ['مسجد الحرام کے پتھر کے فرش پر سجدہ صحیح ہے۔ سجدہ گاہ نکالنے سے بچیں، کیونکہ عملہ بے ادبی کر سکتا ہے۔ ہاتھ پر سجدہ نہ کریں۔ نماز کے وقت مسجد میں ہوں تو جماعت میں شریک ہوں۔','Masjid al-Haram ke pathar ke farsh par sajda sahi hai. Sajdagah nikaalne se bachein, kyunke amla be-adabi kar sakta hai. Haath par sajda na karein. Namaz ke waqt masjid mein hon to jamaat mein shareek hon.','47، 48'],
+  ['زمزم پیتے وقت کی دعا: اَللّٰهُمَّ اجْعَلْهُ عِلْمًا نَافِعًا وَرِزْقًا وَاسِعًا وَشِفَاءً مِنْ كُلِّ دَاءٍ وَسُقْمٍ','Zamzam peete waqt ki dua: اَللّٰهُمَّ اجْعَلْهُ عِلْمًا نَافِعًا وَرِزْقًا وَاسِعًا وَشِفَاءً مِنْ كُلِّ دَاءٍ وَسُقْمٍ','69']],
+ q:[['نمازِ طواف کہاں پڑھنی چاہیے؟','Namaz-e-Tawaf kahan parhni chahiye?'],[['گھر جا کر','Ghar ja kar'],['صفا پر','Safa par'],['مقامِ ابراہیم کے پیچھے','Maqam-e-Ibrahim ke peeche']],2]},
+{k:'sai',sc:'sai',need:7,sh:['سعی','Sa\'i'],pl:['صفا اور مروہ','Safa aur Marwa'],dy:['عمرۂ تمتع','Umrah-e-Tamattu'],ti:['سعی','Sa\'i'],
+ bd:['نیت کر کے صفا سے شروع کریں۔ صفا سے مروہ ایک چکر، مروہ سے صفا دوسرا؛ کل سات چکر، آخری چکر مروہ پر ختم۔ سعی کے لیے وضو یا طہارت شرط نہیں، اور سواری (وہیل چیئر) پر بھی جائز ہے۔ صفا یا مروہ پر بیٹھ کر آرام کر سکتے ہیں۔ طواف کے فوراً بعد کرنا ضروری نہیں، مگر زیادہ دیر نہ کریں۔','Niyyat kar ke Safa se shuru karein. Safa se Marwa aik chakkar, Marwa se Safa doosra; kul saat chakkar, aakhri chakkar Marwa par khatam. Sa\'i ke liye wuzu ya tahaarat shart nahi, aur sawari (wheelchair) par bhi jaiz hai. Safa ya Marwa par baith kar aaram kar sakte hain. Tawaf ke foran baad karna zaroori nahi, magar zyada der na karein.'],
+ ny:NY('سعی کرتا ہوں صفا اور مروہ کے درمیان سات چکر، عمرۂ تمتع کے لیے','Sa\'i karta hon Safa aur Marwa ke darmiyan saat chakkar, Umrah-e-Tamattu ke liye'),
+ ar:'إِنَّ الصَّفَا وَالْمَرْوَةَ مِنْ شَعَائِرِ اللّٰهِ',task:['جس پہاڑی کی طرف جانا ہے، اس کا بٹن دبائیں','Jis pahari ki taraf jaana hai, us ka button dabayein'],
+ ms:[
+  ['جو کسی بھی طرح خود سعی کر سکے (پیدل یا سواری پر) وہ نائب نہ بنائے۔','Jo kisi bhi tarah khud Sa\'i kar sake (paidal ya sawari par) woh naib na banaye.','38'],
+  ['حیض والی خاتون سعی خود کر سکتی ہے، کیونکہ سعی کے لیے طہارت شرط نہیں۔','Haiz wali khatoon Sa\'i khud kar sakti hai, kyunke Sa\'i ke liye tahaarat shart nahi.','38، 49']],
+ q:[['سعی کہاں ختم ہوتی ہے؟','Sa\'i kahan khatam hoti hai?'],[['مروہ پر','Marwa par'],['صفا پر','Safa par'],['کعبہ کے پاس','Kaaba ke paas']],0]},
+{k:'steps',sc:'halq',sh:['تقصیر','Taqsir'],pl:['مروہ، مکہ مکرمہ','Marwa, Makkah Mukarramah'],dy:['عمرۂ تمتع','Umrah-e-Tamattu'],ti:['تقصیر','Taqsir'],
+ bd:['ساتواں چکر مروہ پر ختم کر کے، احرام سے نکلنے کی نیت سے، سر یا داڑھی کے کچھ بال یا ناخن کاٹیں۔ عمرۂ تمتع میں سر منڈوانا حرام ہے، اور اس میں طوافُ النساء نہیں۔ تقصیر کے بعد احرام کی سب پابندیاں ختم ہو جاتی ہیں اور عام کپڑے پہن سکتے ہیں۔','Saatwan chakkar Marwa par khatam kar ke, ihram se nikalne ki niyyat se, sar ya daarhi ke kuch baal ya nakhun kaatein. Umrah-e-Tamattu mein sar mundwana haram hai, aur is mein Tawaf-un-Nisa nahi. Taqsir ke baad ihram ki sab paabandiyan khatam ho jaati hain aur aam kapre pehen sakte hain.'],
+ ny:NY('تقصیر کرتا ہوں عمرۂ تمتع کے لیے','Taqsir karta hon Umrah-e-Tamattu ke liye'),
+ task:['بٹن دبائیں','Button dabayein'],steps:[['کچھ بال یا ناخن کٹوائیں','Kuch baal ya nakhun katwayein']],
+ ms:[
+  ['عمرۂ تمتع کے بعد حج تک بلا ضرورت حرم کی حدود سے باہر نہ جائیں، جدہ بھی نہیں۔','Umrah-e-Tamattu ke baad Hajj tak bila zaroorat Haram ki hudood se bahar na jaayein, Jeddah bhi nahi.','12، 28'],
+  ['عمرۂ تمتع کے پانچ واجب: احرام، طواف، نمازِ طواف، سعی اور تقصیر۔','Umrah-e-Tamattu ke paanch wajib: ihram, Tawaf, Namaz-e-Tawaf, Sa\'i aur Taqsir.','12'],
+  ['تقصیر کی دعا: اَللّٰهُمَّ اَعْطِنِيْ بِكُلِّ شَعْرَةٍ نُوْرًا يَوْمَ الْقِيَامَةِ','Taqsir ki dua: اَللّٰهُمَّ اَعْطِنِيْ بِكُلِّ شَعْرَةٍ نُوْرًا يَوْمَ الْقِيَامَةِ','70']],
+ q:[['عمرۂ تمتع کے آخر میں کیا کرتے ہیں؟','Umrah-e-Tamattu ke aakhir mein kya karte hain?'],[['سر منڈواتے ہیں','Sar mundwate hain'],['تقصیر: کچھ بال یا ناخن کاٹتے ہیں','Taqsir: kuch baal ya nakhun kaat-te hain'],['طوافُ النساء کرتے ہیں','Tawaf-un-Nisa karte hain']],1]},
+{k:'steps',sc:'mina',sh:['حج کا احرام','Hajj ka Ihram'],pl:['مکہ مکرمہ','Makkah Mukarramah'],dy:['۸ ذوالحجہ','8 Zul Hijjah'],ti:['حجِ تمتع کا احرام','Hajj-e-Tamattu ka Ihram'],
+ bd:['۸ ذوالحجہ کو مکہ میں، اپنی رہائش پر یا مسجد الحرام میں، حجِ تمتع کا احرام عمرہ کے احرام کی طرح باندھیں: نیت کریں اور فوراً تلبیہ پڑھیں (مرد بلند آواز سے)۔ ضرورت ہو تو ۹ کی صبح بھی باندھ سکتے ہیں۔ پھر عرفات کی طرف روانہ ہوں۔','8 Zul Hijjah ko Makkah mein, apni rihaish par ya Masjid al-Haram mein, Hajj-e-Tamattu ka ihram Umrah ke ihram ki tarah baandhein: niyyat karein aur foran Talbiyah parhein (mard buland awaaz se). Zaroorat ho to 9 ki subah bhi baandh sakte hain. Phir Arafat ki taraf rawana hon.'],
+ ny:NY('احرام باندھتا ہوں حجِ تمتع کا','Ihram baandhta hon Hajj-e-Tamattu ka'),
+ ar:TAL,task:['ترتیب سے دبائیں','Tarteeb se dabayein'],steps:[['احرام کی چادریں پہنیں','Ihram ki chaadarein pehnein'],['حجِ تمتع کی نیت کریں','Hajj-e-Tamattu ki niyyat karein'],['تلبیہ پڑھیں','Talbiyah parhein'],['عرفات روانہ ہوں','Arafat rawana hon']],
+ ms:[
+  ['حج کا احرام باندھنے کے بعد مستحب طواف نہ کریں۔','Hajj ka ihram baandhne ke baad mustahab Tawaf na karein.','39'],
+  ['جس خاتون کو ۱۰ کے بعد حیض کا ڈر ہو اور کاروان انتظار نہ کرے، وہ عرفات جانے سے پہلے طوافِ حج اور اس کی نماز کر سکتی ہے؛ اگر پھر حیض نہ آئے تو منیٰ کے بعد یہ اعمال دوبارہ کرے۔','Jis khatoon ko 10 ke baad haiz ka dar ho aur karwan intezar na kare, woh Arafat jaane se pehle Tawaf-e-Hajj aur us ki namaz kar sakti hai; agar phir haiz na aaye to Mina ke baad yeh aamaal dobara kare.','40، 48'],
+  ['اگر خاتون نے طوافُ النساء عرفات سے پہلے کر لیا تو باقی سب اعمال (قربانی، تقصیر وغیرہ) پورے ہونے تک شوہر اس پر حلال نہیں ہوتا۔','Agar khatoon ne Tawaf-un-Nisa Arafat se pehle kar liya to baaqi sab aamaal (Qurbani, Taqsir waghaira) poore hone tak shohar us par halal nahi hota.','49']],
+ q:[['حجِ تمتع کا احرام کہاں باندھتے ہیں؟','Hajj-e-Tamattu ka ihram kahan baandhte hain?'],[['مدینہ میں','Madinah mein'],['عرفات میں','Arafat mein'],['مکہ میں','Makkah mein']],2]},
+{k:'arafat',sc:'arafat',need:5,sh:['عرفات','Arafat'],pl:['عرفات','Arafat'],dy:['۹ ذوالحجہ','9 Zul Hijjah'],ti:['وقوفِ عرفات','Wuqoof-e-Arafat'],
+ bd:['۹ ذوالحجہ کو زوال سے غروبِ آفتاب تک، قربۃً الی اللہ کی نیت سے، عرفات کی حدود میں ٹھہرنا واجب ہے۔ صرف ٹھہرنا واجب ہے؛ نماز اور دعا مستحب ہیں۔ نیت زوال کے قریب کریں۔ دعا، استغفار، دعائے عرفہ، اور مومنین اور امامِ زمانہؑ کے ظہور کی دعا میں وقت گزاریں۔ غروب سے پہلے عرفات نہ چھوڑیں۔','9 Zul Hijjah ko zawal se ghuroob-e-aftab tak, qurbatan ilallah ki niyyat se, Arafat ki hudood mein theherna wajib hai. Sirf theherna wajib hai; namaz aur dua mustahab hain. Niyyat zawal ke qareeb karein. Dua, istighfar, Dua-e-Arafah, aur momineen aur Imam-e-Zamana (a.s.) ke zahoor ki dua mein waqt guzaarein. Ghuroob se pehle Arafat na chhorein.'],
+ ny:NY('قیام کرتا ہوں عرفات کے میدان میں زوالِ آفتاب سے مغرب تک، حجِ تمتع کے لیے','Qiyam karta hon Arafat ke maidan mein zawal-e-aftab se Maghrib tak, Hajj-e-Tamattu ke liye'),
+ ar:'لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلٰى كُلِّ شَيْءٍ قَدِيرٌ',
+ task:['دعا کا بٹن دبائیں اور سورج کو ڈوبتے دیکھیں','Dua ka button dabayein aur suraj ko doobte dekhein'],
+ duas:[['استغفار کیا','Istighfar kiya'],['دعائے عرفہ پڑھی','Dua-e-Arafah parhi'],['والدین کے لیے دعا کی','Waldain ke liye dua ki'],['امام زمانہؑ اور مومنین کے لیے دعا کی','Imam-e-Zamana (a.s.) aur momineen ke liye dua ki'],['سورج ڈوب گیا، اب مشعر (مزدلفہ) چلیں','Suraj doob gaya, ab Mash\'ar (Muzdalifah) chalein']],
+ ms:[
+  ['جو غروب سے پہلے عرفات نہ پہنچ سکے، اس کے لیے رات کو تھوڑی دیر وہاں ٹھہرنا کافی ہے۔','Jo ghuroob se pehle Arafat na pohanch sake, us ke liye raat ko thori der wahan theherna kaafi hai.','39'],
+  ['دن شرعی ۹ ذوالحجہ ہونا چاہیے؛ سعودی تاریخ میں اختلاف ہو تو اپنے مرجع یا کاروان کے عالم سے پوچھیں۔','Din shar\'i 9 Zul Hijjah hona chahiye; Saudi tareekh mein ikhtilaf ho to apne marja ya karwan ke aalim se poochein.','12، 39']],
+ q:[['عرفات میں واجب وقوف کب تک ہے؟','Arafat mein wajib wuqoof kab tak hai?'],[['زوال سے غروبِ آفتاب تک','Zawal se ghuroob-e-aftab tak'],['صرف صبح','Sirf subah'],['آدھی رات تک','Aadhi raat tak']],0]},
+{k:'muzd',sc:'muzd',need:7,sh:['مشعر','Mash\'ar'],pl:['مشعر الحرام (مزدلفہ)','Mash\'ar al-Haram (Muzdalifah)'],dy:['۱۰ کی رات اور صبح','10 ki raat aur subah'],ti:['وقوفِ مشعر','Wuqoof-e-Mash\'ar'],
+ bd:['غروب کے بعد عرفات سے نکل کر فجر سے پہلے مشعر الحرام (مزدلفہ) پہنچیں۔ مغرب و عشاء وہیں پڑھنا بہتر ہے؛ رش میں دیر کا ڈر ہو تو راستے میں پڑھ لیں۔ ۱۰ ذوالحجہ کو فجر کی اذان (صبحِ صادق) سے طلوعِ آفتاب تک نیت کے ساتھ وقوف واجب ہے۔ یہیں سے تقریباً ۷۰ کنکریاں چن لیں۔ خواتین، بچے، کمزور اور بیمار اپنے ساتھیوں سمیت فجر سے پہلے منیٰ جا سکتے ہیں۔','Ghuroob ke baad Arafat se nikal kar Fajr se pehle Mash\'ar al-Haram (Muzdalifah) pohanchein. Maghrib o Isha wahin parhna behtar hai; rush mein der ka dar ho to raaste mein parh lein. 10 Zul Hijjah ko Fajr ki azan (subh-e-sadiq) se tulu-e-aftab tak niyyat ke saath wuqoof wajib hai. Yahin se taqreeban 70 kankariyan chun lein. Khawateen, bache, kamzor aur beemar apne saathiyon samet Fajr se pehle Mina ja sakte hain.'],
+ ny:NY('قیام کرتا ہوں صبحِ صادق سے طلوعِ آفتاب تک مشعر الحرام میں، حجِ تمتع کے لیے','Qiyam karta hon subh-e-sadiq se tulu-e-aftab tak Mash\'ar al-Haram mein, Hajj-e-Tamattu ke liye'),
+ task:['زمین پر کنکری کو چھوئیں، یا بٹن دبائیں','Zameen par kankari ko chhooein, ya button dabayein'],
+ note:['اصل میں ۷۰ کنکریاں چاہییں (کچھ زیادہ رکھ لیں)؛ یہاں مشق کے لیے ۷۔','Asal mein 70 kankariyan chahiyein (kuch zyada rakh lein); yahan mashq ke liye 7.'],
+ ms:[
+  ['کنکریاں حرم کی حدود کی ہوں، اپنے ملک سے نہ لائیں، پہلے استعمال نہ ہوئی ہوں، اور جمرات کے پاس سے نہ اٹھائیں۔ کسی دوسرے حاجی سے بھی لے سکتے ہیں۔ کنکری انگلی کے پور جتنی ہو۔','Kankariyan Haram ki hudood ki hon, apne mulk se na laayein, pehle istemal na hui hon, aur Jamarat ke paas se na uthayein. Kisi doosre Haji se bhi le sakte hain. Kankari ungli ke por jitni ho.','40، 41، 42'],
+  ['مجبوری میں حج صحیح رہتا ہے: عید کی رات عرفات اور صبح مشعر میں؛ یا صرف عید کی رات مشعر میں؛ یا صرف عید کی صبح مشعر میں۔','Majboori mein Hajj sahi rehta hai: Eid ki raat Arafat aur subah Mash\'ar mein; ya sirf Eid ki raat Mash\'ar mein; ya sirf Eid ki subah Mash\'ar mein.','40'],
+  ['مشعر کی دعا: اَللّٰهُمَّ هٰذِهٖ جُمَعُ، اَللّٰهُمَّ اِنِّيْ اَسْئَلُكَ اَنْ تَجْمَعَ لِيْ فِيْهَا جَوَامِعَ الْخَيْرِ','Mash\'ar ki dua: اَللّٰهُمَّ هٰذِهٖ جُمَعُ، اَللّٰهُمَّ اِنِّيْ اَسْئَلُكَ اَنْ تَجْمَعَ لِيْ فِيْهَا جَوَامِعَ الْخَيْرِ','72']],
+ q:[['مشعر میں واجب وقوف کب ہے؟','Mash\'ar mein wajib wuqoof kab hai?'],[['ظہر سے عصر تک','Zuhr se Asr tak'],['صبحِ صادق سے طلوعِ آفتاب تک','Subh-e-sadiq se tulu-e-aftab tak'],['صرف آدھی رات','Sirf aadhi raat']],1]},
+{k:'aqabah',sc:'aqabah',need:7,sh:['رمی','Rami'],pl:['منیٰ، جمرات','Mina, Jamarat'],dy:D10,ti:['جمرۂ عقبہ کی رمی','Jamrah-e-Aqabah ki Rami'],
+ bd:['طلوعِ آفتاب کے بعد منیٰ جائیں۔ ۱۰ ذوالحجہ کا پہلا کام: صرف جمرۂ عقبہ (بڑے جمرہ) کو سات کنکریاں ایک ایک کر کے ماریں؛ ساتوں لگنی چاہییں۔ دیوار پر لگنا کافی ہے، درمیان میں لگے تو بہتر۔ طہارت یا قبلہ رخ ہونا ضروری نہیں۔ مرد رمی دن میں کریں؛ خواتین مزدلفہ سے آ کر رات کو بھی کر سکتی ہیں۔','Tulu-e-aftab ke baad Mina jaayein. 10 Zul Hijjah ka pehla kaam: sirf Jamrah-e-Aqabah (baray Jamrah) ko saat kankariyan aik aik kar ke maarein; saaton lagni chahiyein. Deewar par lagna kaafi hai, darmiyan mein lage to behtar. Tahaarat ya qibla rukh hona zaroori nahi. Mard Rami din mein karein; khawateen Muzdalifah se aa kar raat ko bhi kar sakti hain.'],
+ ny:NY('جمرۂ عقبہ کو سات کنکریاں مارتا ہوں، حجِ تمتع کے لیے','Jamrah-e-Aqabah ko saat kankariyan maarta hon, Hajj-e-Tamattu ke liye'),
+ ar:'اللّٰهُ أَكْبَرُ',task:['ستون کو چھوئیں یا بٹن دبائیں، سات بار','Sutoon ko chhooein ya button dabayein, saat baar'],
+ ms:[
+  ['اوپر والے پل سے رمی نہ کریں۔','Oopar wale pul se Rami na karein.','14'],
+  ['جو ۱۰ کو منیٰ نہ پہنچ سکے، وہ اگلے دن پہلے جمرۂ عقبہ کی قضا رمی کرے، پھر قربانی، پھر حلق، پھر ۱۱ کے اعمال۔','Jo 10 ko Mina na pohanch sake, woh agle din pehle Jamrah-e-Aqabah ki qaza Rami kare, phir Qurbani, phir Halq, phir 11 ke aamaal.','42'],
+  ['رمی کی دعا: اَللّٰهُمَّ هٰذِهٖ حَصَيَاتِيْ فَاَحْصِهِنَّ لِيْ وَارْفَعْهُنَّ فِيْ عَمَلِيْ','Rami ki dua: اَللّٰهُمَّ هٰذِهٖ حَصَيَاتِيْ فَاَحْصِهِنَّ لِيْ وَارْفَعْهُنَّ فِيْ عَمَلِيْ','73']],
+ q:[['۱۰ ذوالحجہ کو کس جمرہ کو کنکریاں مارتے ہیں؟','10 Zul Hijjah ko kis Jamrah ko kankariyan maarte hain?'],[['تینوں کو','Teenon ko'],['کسی کو نہیں','Kisi ko nahi'],['صرف جمرۂ عقبہ کو','Sirf Jamrah-e-Aqabah ko']],2]},
+{k:'order',sc:'order',v:'qurbani',sh:['قربانی','Qurbani'],pl:['منیٰ','Mina'],dy:D10,ti:['قربانی اور حلق یا تقصیر','Qurbani aur Halq ya Taqsir'],
+ bd:['رمی کے بعد قربانی واجب ہے: ہر شخص کا اپنا جانور، شراکت جائز نہیں۔ قربانی ہو جانے کے بعد منیٰ کی حدود کے اندر حلق یا تقصیر کریں۔ جو مرد پہلی بار حج کر رہے ہیں وہ احتیاطاً سر منڈوائیں؛ خواتین تقصیر کریں۔ حلق کے بعد سلے کپڑے اور سایہ جائز ہو جاتے ہیں، مگر خوشبو اور میاں بیوی کا تعلق ابھی حرام ہیں۔','Rami ke baad Qurbani wajib hai: har shakhs ka apna janwar, shirakat jaiz nahi. Qurbani ho jaane ke baad Mina ki hudood ke andar Halq ya Taqsir karein. Jo mard pehli baar Hajj kar rahe hain woh ehtiyatan sar mundwayein; khawateen Taqsir karein. Halq ke baad silay kapre aur saya jaiz ho jaate hain, magar khushbu aur mian biwi ka taalluq abhi haram hain.'],
+ ny:NY('قربانی کرتا ہوں حجِ تمتع کے لیے','Qurbani karta hon Hajj-e-Tamattu ke liye'),
+ task:['تینوں کام صحیح ترتیب سے دبائیں','Teenon kaam sahi tarteeb se dabayein'],
+ steps:[['رمی','Rami'],['قربانی','Qurbani'],['حلق یا تقصیر','Halq ya Taqsir']],perm:[2,0,1],ic:['pillar','sheep','scissors'],lab:[['رمی','Rami'],['قربانی','Qurbani'],['حلق','Halq']],
+ ms:[
+  ['جانور بے عیب ہو: کانا، لنگڑا، کان کٹا، سینگ ٹوٹا، خصی یا بہت دبلا نہ ہو۔','Janwar be-aib ho: kaana, langra, kaan kata, seeng toota, khassi ya bohat dubla na ho.','42'],
+  ['آج کل مذبح منیٰ سے باہر ہے؛ ۲۹ ذوالحجہ تک رک کر منیٰ میں قربانی ممکن نہ ہو تو موجودہ مذبح یا حرم میں کہیں بھی کر سکتے ہیں۔ قربانی کے لیے نائب بنا سکتے ہیں۔','Aaj kal mazbah Mina se bahar hai; 29 Zul Hijjah tak ruk kar Mina mein Qurbani mumkin na ho to mojooda mazbah ya Haram mein kahin bhi kar sakte hain. Qurbani ke liye naib bana sakte hain.','42'],
+  ['احتیاطاً گوشت کے تین حصے: ایک غریب مومن کو، ایک کسی مومن کو ہدیہ، اور ایک خود کھائیں۔','Ehtiyatan gosht ke teen hisse: aik ghareeb momin ko, aik kisi momin ko hadiya, aur aik khud khaayein.','42، 43'],
+  ['پیسے یا جانور نہ ہوں تو دس روزے: تین مکہ میں ۷، ۸ اور ۹ ذوالحجہ کو، اور سات وطن واپس آ کر۔','Paise ya janwar na hon to das roze: teen Makkah mein 7, 8 aur 9 Zul Hijjah ko, aur saat watan wapas aa kar.','44'],
+  ['حلق کے لیے منیٰ کی حدود میں واپس آئیں۔ پورا سر منڈوانا بہتر ہے، چند بال بھی کافی ہیں۔ اپنے بال خود بھی کاٹ سکتے ہیں۔ نیت: حلق (یا تقصیر) کرتا ہوں حجِ تمتع کے لیے، حجۃ الاسلام، واجب قربۃً الی اللہ۔','Halq ke liye Mina ki hudood mein wapas aayein. Poora sar mundwana behtar hai, chand baal bhi kaafi hain. Apne baal khud bhi kaat sakte hain. Niyyat: Halq (ya Taqsir) karta hon Hajj-e-Tamattu ke liye, Hajj-e-Islam, wajib qurbatan ilallah.','14، 44، 79'],
+  ['قربانی کی دعا: اَللّٰهُمَّ تَقَبَّلْ مِنِّيْ كَمَا تَقَبَّلْتَ مِنْ اِبْرَاهِيْمَ خَلِيْلِكَ','Qurbani ki dua: اَللّٰهُمَّ تَقَبَّلْ مِنِّيْ كَمَا تَقَبَّلْتَ مِنْ اِبْرَاهِيْمَ خَلِيْلِكَ','73']],
+ q:[['قربانی کے لیے پیسے یا جانور نہ ہو تو کیا کریں؟','Qurbani ke liye paise ya janwar na ho to kya karein?'],[['کچھ نہ کریں','Kuch na karein'],['دس روزے: تین مکہ میں، سات وطن میں','Das roze: teen Makkah mein, saat watan mein'],['صرف دعا کریں','Sirf dua karein']],1]},
+{k:'order',sc:'order',v:'makkah',sh:['طوافُ النساء','Tawaf-un-Nisa'],pl:MH,dy:['۱۰، ۱۱ یا ۱۲ کے بعد','10, 11 ya 12 ke baad'],ti:['اعمالِ مکہ اور طوافُ النساء','Aamaal-e-Makkah aur Tawaf-un-Nisa'],
+ bd:['منیٰ کے بعد مکہ جا کر پانچ کام ترتیب سے کریں: طوافِ حج، اس کی دو رکعت نماز، سعی، طوافُ النساء، اور اس کی دو رکعت نماز۔ طریقہ عمرہ والا ہے، صرف نیت حجِ تمتع کی۔ ۱۰ کو وقت ہو تو اسی دن جا کر غروب سے پہلے منیٰ لوٹ آئیں؛ ورنہ ۱۱ کو رمی کے بعد، یا ۱۲ کے بعد۔ جلدی بہتر ہے، مجبوری میں ۲۹ ذوالحجہ تک۔ طوافِ حج کے بعد خوشبو حلال ہو جاتی ہے، اور طوافُ النساء اور اس کی نماز کے بعد میاں بیوی ایک دوسرے پر حلال۔','Mina ke baad Makkah ja kar paanch kaam tarteeb se karein: Tawaf-e-Hajj, us ki do rakat namaz, Sa\'i, Tawaf-un-Nisa, aur us ki do rakat namaz. Tareeqa Umrah wala hai, sirf niyyat Hajj-e-Tamattu ki. 10 ko waqt ho to usi din ja kar ghuroob se pehle Mina laut aayein; warna 11 ko Rami ke baad, ya 12 ke baad. Jaldi behtar hai, majboori mein 29 Zul Hijjah tak. Tawaf-e-Hajj ke baad khushbu halal ho jaati hai, aur Tawaf-un-Nisa aur us ki namaz ke baad mian biwi aik doosre par halal.'],
+ ny:NY('طوافُ النساء کرتا ہوں سات چکر، حجِ تمتع کے لیے','Tawaf-un-Nisa karta hon saat chakkar, Hajj-e-Tamattu ke liye'),
+ task:['پانچوں کام صحیح ترتیب سے دبائیں','Paanchon kaam sahi tarteeb se dabayein'],
+ steps:[['طوافِ حج','Tawaf-e-Hajj'],['نمازِ طوافِ حج','Namaz-e-Tawaf-e-Hajj'],['سعی','Sa\'i'],['طوافُ النساء','Tawaf-un-Nisa'],['نمازِ طوافُ النساء','Namaz-e-Tawaf-un-Nisa']],perm:[2,4,0,3,1],ic:['kaaba','mat','hills','kaaba','mat'],lab:[['طواف','Tawaf'],['نماز','Namaz'],['سعی','Sa\'i'],['النساء','Nisa'],['نماز','Namaz']],
+ ms:[
+  ['طوافُ النساء مرد، عورت اور بچوں سب پر واجب ہے۔','Tawaf-un-Nisa mard, aurat aur bachon sab par wajib hai.','47'],
+  ['جان بوجھ کر (مسئلہ نہ جاننے کی وجہ سے بھی) طوافُ النساء چھوڑا تو خود جا کر کرنا ہوگا؛ بھول گئے یا مجبور تھے تو نائب بنا سکتے ہیں۔','Jaan boojh kar (masla na jaanne ki wajah se bhi) Tawaf-un-Nisa chhora to khud ja kar karna hoga; bhool gaye ya majboor the to naib bana sakte hain.','49'],
+  ['حیض کی وجہ سے خاتون طواف نہ کر سکے اور کاروان نہ رکے تو طواف اور اس کی نماز کے لیے نائب بنائے، اور سعی خود کرے۔','Haiz ki wajah se khatoon Tawaf na kar sake aur karwan na ruke to Tawaf aur us ki namaz ke liye naib banaye, aur Sa\'i khud kare.','49'],
+  ['۱۱ کی رات آدھی رات کے بعد بھی منیٰ سے مکہ جا سکتے ہیں، بشرطیکہ دن میں ۱۱ کی رمی کے لیے واپس آ جائیں۔','11 ki raat aadhi raat ke baad bhi Mina se Makkah ja sakte hain, basharte ke din mein 11 ki Rami ke liye wapas aa jaayein.','45']],
+ q:[['طوافُ النساء کب ہوتا ہے؟','Tawaf-un-Nisa kab hota hai?'],[['حج کی سعی کے بعد','Hajj ki Sa\'i ke baad'],['عمرۂ تمتع میں','Umrah-e-Tamattu mein'],['عرفات سے پہلے','Arafat se pehle']],0]},
+{k:'jam',sc:'jam',need:21,sh:['منیٰ کی راتیں','Mina ki raatein'],pl:['منیٰ، جمرات','Mina, Jamarat'],dy:['۱۱ اور ۱۲ ذوالحجہ','11 aur 12 Zul Hijjah'],ti:['منیٰ میں رات اور تینوں جمرات','Mina mein raat aur teenon Jamarat'],
+ bd:['۱۱ اور ۱۲ کی راتیں منیٰ میں گزارنا واجب ہے: یا شروع کی آدھی رات (غروب سے آدھی رات تک)، یا آدھی رات سے فجر تک۔ دونوں دن طلوعِ آفتاب کے بعد تینوں جمرات کو سات سات کنکریاں ماریں: پہلے چھوٹا (اولیٰ)، پھر درمیانہ (وسطیٰ)، آخر میں جمرۂ عقبہ؛ ہر جمرہ کی الگ نیت۔ ۱۲ کو رمی کے بعد زوال (ظہر کی اذان) تک رکیں، پھر نکل سکتے ہیں۔','11 aur 12 ki raatein Mina mein guzaarna wajib hai: ya shuru ki aadhi raat (ghuroob se aadhi raat tak), ya aadhi raat se Fajr tak. Dono din tulu-e-aftab ke baad teenon Jamarat ko saat saat kankariyan maarein: pehle chhota (Oola), phir darmiyana (Wusta), aakhir mein Jamrah-e-Aqabah; har Jamrah ki alag niyyat. 12 ko Rami ke baad zawal (Zuhr ki azan) tak rukein, phir nikal sakte hain.'],
+ ny:NY('منیٰ میں قیام کرتا ہوں گیارہویں (بارہویں) کی رات، حجِ تمتع کے لیے','Mina mein qiyam karta hon gyarahvin (barahvin) ki raat, Hajj-e-Tamattu ke liye'),
+ ar:'اللّٰهُ أَكْبَرُ',task:['ترتیب سے: ہر جمرہ کو سات کنکریاں','Tarteeb se: har Jamrah ko saat kankariyan'],
+ ms:[
+  ['۱۲ کو مغرب سے پہلے منیٰ کی حدود سے نکلنا ضروری ہے؛ ورنہ ۱۳ کی رات بھی وہیں گزاریں اور ۱۳ کو تینوں جمرات کی رمی کریں۔','12 ko Maghrib se pehle Mina ki hudood se nikalna zaroori hai; warna 13 ki raat bhi wahin guzaarein aur 13 ko teenon Jamarat ki Rami karein.','45، 46'],
+  ['۱۱ کو مکہ گئے تو غروب سے پہلے منیٰ کی حدود میں واپس آ کر رات گزاریں۔','11 ko Makkah gaye to ghuroob se pehle Mina ki hudood mein wapas aa kar raat guzaarein.','15، 45']],
+ q:[['منیٰ کی رات میں کتنا ٹھہرنا واجب ہے؟','Mina ki raat mein kitna theherna wajib hai?'],[['پوری رات جاگنا','Poori raat jaagna'],['آدھی رات: شروع کی یا آخری','Aadhi raat: shuru ki ya aakhri'],['صرف ایک گھنٹہ','Sirf aik ghanta']],1]},
+{k:'tawaf',sc:'tawaf',v:'wida',need:7,sh:['طوافِ وداع','Tawaf-e-Wida'],pl:MH,dy:['واپسی سے پہلے','Wapsi se pehle'],ti:['طوافِ وداع','Tawaf-e-Wida'],
+ bd:['طوافِ وداع مستحب ہے، واجب نہیں۔ مکہ سے رخصت ہوتے وقت سات چکر کا طواف اور دو رکعت نماز پڑھیں، پھر حجرِ اسماعیل میں میزابِ رحمت کے نیچے دعا کریں کہ اللہ پھر بلائے، اور امامِ زمانہؑ کے ظہور کی دعا کریں۔','Tawaf-e-Wida mustahab hai, wajib nahi. Makkah se rukhsat hote waqt saat chakkar ka Tawaf aur do rakat namaz parhein, phir Hijr-e-Ismail mein Mizab-e-Rahmat ke neeche dua karein ke Allah phir bulaye, aur Imam-e-Zamana (a.s.) ke zahoor ki dua karein.'],
+ ar:BA,task:['بٹن دبائیں: ہر بار ایک چکر','Button dabayein: har baar aik chakkar'],
+ ms:[
+  ['مکہ سے نکلتے وقت زمزم پی کر کہیں: آئِبُوْنَ تَائِبُوْنَ عَابِدُوْنَ لِرَبِّنَا حَامِدُوْنَ','Makkah se nikalte waqt Zamzam pi kar kahein: آئِبُوْنَ تَائِبُوْنَ عَابِدُوْنَ لِرَبِّنَا حَامِدُوْنَ','74'],
+  ['مدینہ منورہ کی زیارت (حج سے پہلے یا بعد) بہت تاکید والا مستحب ہے؛ وہاں چالیس نمازیں پڑھنا شرط نہیں۔ جنت البقیع، شہدائے احد، مسجدِ قبا اور مسجدِ قبلتین کی زیارت کریں۔ زیارتیں مناسک کے صفحہ ۵۳ تا ۶۵ پر ہیں۔','Madinah Munawwarah ki ziyarat (Hajj se pehle ya baad) bohat takeed wala mustahab hai; wahan chaalees namazein parhna shart nahi. Jannat-ul-Baqi, Shuhada-e-Uhud, Masjid-e-Quba aur Masjid-e-Qiblatain ki ziyarat karein. Ziyaratein Manasik ke safha 53 se 65 par hain.','47']],
+ q:[['فقہِ جعفریہ میں طوافِ وداع کیسا ہے؟','Fiqh-e-Jafariya mein Tawaf-e-Wida kaisa hai?'],[['مستحب','Mustahab'],['واجب','Wajib'],['منع','Mana']],0]},
+{k:'end',sc:'end',sh:['حج مبارک','Hajj Mubarak'],pl:MH,dy:['مبارک ہو','Mubarak ho'],ti:['حج مبارک!','Hajj Mubarak!'],
+ bd:['آپ نے حجِ تمتع کے سارے مرحلے ترتیب سے سیکھ لیے۔ اللہ تعالیٰ آپ کو حجِ مقبول نصیب فرمائے۔','Aap ne Hajj-e-Tamattu ke saare marahil tarteeb se seekh liye. Allah Ta\'ala aap ko Hajj-e-Maqbool naseeb farmaye.'],
+ ms:[
+  ['حج اس پر واجب ہے جس کے پاس استطاعت ہو (خرچ، صحت اور محفوظ راستہ)، اور اسے ٹالنا جائز نہیں۔ خاتون کے لیے محرم شرط نہیں، صرف حفاظت۔ خمس کا سال آ گیا ہو تو پہلے خمس ادا کریں۔','Hajj us par wajib hai jis ke paas istita\'at ho (kharch, sehat aur mehfooz raasta), aur use taalna jaiz nahi. Khatoon ke liye mehram shart nahi, sirf hifazat. Khums ka saal aa gaya ho to pehle khums ada karein.','17، 18'],
+  ['نیابت (حجِ بدل): زندہ شخص کا واجب حج کوئی اور تبھی کر سکتا ہے جب وہ خود بالکل معذور ہو؛ مرحوم یا مستحب حج کے لیے ہمیشہ جائز۔ نیت میں اس شخص کا نام لیں۔','Niyabat (Hajj-e-Badal): zinda shakhs ka wajib Hajj koi aur tabhi kar sakta hai jab woh khud bilkul mazoor ho; marhoom ya mustahab Hajj ke liye hamesha jaiz. Niyyat mein us shakhs ka naam lein.','19، 50'],
+  ['نائب عاقل، بالغ، مومن اور مسائل جاننے والا ہو، اور خود اس پر حج واجب نہ ہو۔ مرد عورت کا اور عورت مرد کی نائب بن سکتی ہے۔ کفارہ نائب اپنے پیسوں سے دے گا۔','Naib aaqil, baligh, momin aur masail jaanne wala ho, aur khud us par Hajj wajib na ho. Mard aurat ka aur aurat mard ki naib ban sakti hai. Kaffara naib apne paison se dega.','51، 52']]}
+];
+P.forEach(p=>{if(!p.need)p.need=p.steps?p.steps.length:0});
+const JN=[['چھوٹا','Chhota'],['درمیانہ','Darmiyana'],['بڑا','Bara']];
+let st={lang:'ur',z:1,i:0,done:{},quiz:{},name:'',v3:true};
+let c=0,busy=false,msg='',mw=false,picked=[];
+const RTL=()=>st.lang==='ur'||st.lang==='fa';
+const FF=()=>st.lang==='ur'?'Noto Nastaliq Urdu':st.lang==='fa'?'Vazirmatn':'Lexend';
+const t=a=>{const g=st.lang;if(g==='ur')return a[0];if(g==='ro')return a[1];if(a.length===4)return a[g==='en'?2:3];const x=TR[a[1]];return x?x[g==='en'?0:1]:(g==='fa'?a[0]:a[1])};
+const num=n=>RTL()?String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]):String(n);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+const save=()=>{try{localStorage.setItem('hajj-seekhein-jafari',JSON.stringify(st))}catch(e){}};
+let ac=null;
+function chime(f=660,d=.18){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function tween(ms,f,end){if(RM){f(1);end();return}const t0=performance.now();let fin=false;const stop=()=>{if(fin)return;fin=true;f(1);end()};const k=n=>{if(fin)return;const p=Math.min(1,(n-t0)/ms);f(p);p<1?requestAnimationFrame(k):stop()};requestAnimationFrame(k);setTimeout(stop,ms+150)}
+const rnd=seed=>()=>(seed=seed*16807%2147483647)/2147483647;
+/* ---------- drawing ---------- */
+const grad=(id,a,b)=>`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const sky=(a,b)=>`<defs>${grad('sk',a,b)}</defs><rect width="600" height="400" fill="url(#sk)"/>`;
+const fig=(x,y,k=1,col='#fff',id='')=>`<g ${id?`id="${id}"`:''} transform="translate(${x} ${y})"><g transform="scale(${k})"><ellipse cx="0" cy="2" rx="17" ry="4" fill="#0003"/><path d="M-13 0 L-10 -38 Q0 -46 10 -38 L13 0Z" fill="${col}" stroke="#0003"/><path d="M-10 -36 L9 -16" stroke="#0002" stroke-width="3"/><circle cx="0" cy="-51" r="9" fill="#b9825a"/></g></g>`;
+const lbl=(x,y,s,a='middle')=>`<text class="lbl" x="${x}" y="${y}" text-anchor="${a}">${s}</text>`;
+const hills=(y,col,amp,seed)=>{const r=rnd(seed);let d=`M0 ${y}`;for(let x=0;x<=600;x+=60)d+=` Q${x+30} ${y-amp*r()} ${x+60} ${y-amp*.3*r()}`;return `<path d="${d} L600 400 L0 400Z" fill="${col}"/>`};
+const kaaba=(x,y,w,h)=>`<ellipse cx="${x+w/2+15}" cy="${y+h}" rx="${w*.75}" ry="12" fill="#0002"/><path d="M${x+w} ${y} l30 -14 v${h} l-30 14Z" fill="#000"/><path d="M${x} ${y} l30 -14 h${w} l-30 14Z" fill="#2a2620"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#15120e"/><rect x="${x}" y="${y+h*.18}" width="${w}" height="${h*.09}" fill="#c9a44c"/><path d="M${x+w} ${y+h*.18} l30 -14 v${h*.09} l-30 14Z" fill="#a8862f"/><line x1="${x}" x2="${x+w}" y1="${y+h*.225}" y2="${y+h*.225}" stroke="#8f6f24" stroke-dasharray="6 5" stroke-width="3"/><rect x="${x+w*.62}" y="${y+h*.5}" width="${w*.2}" height="${h*.4}" rx="3" fill="#c9a44c" stroke="#8f6f24" stroke-width="2"/>`;
+const check=(x,y)=>`<circle cx="${x}" cy="${y}" r="20" fill="#17703f" stroke="#fff" stroke-width="3"/><path d="M${x-9} ${y} l6 7 l12 -14" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const tent=(x,y)=>`<path d="M${x} ${y} v-18 l24 -14 l24 14 v18Z" fill="#f6f4ef" stroke="#c9c1b0"/><path d="M${x+24} ${y-32} l24 14 v18 h-10Z" fill="#e2ddd2"/>`;
+const building=()=>{let g='<rect x="0" y="70" width="600" height="230" fill="#e9dfcd"/>';for(let l=0;l<4;l++)g+=`<rect x="0" y="${90+l*52}" width="600" height="10" fill="#d4c6ad"/>`;for(let x=20;x<600;x+=70)g+=`<rect x="${x}" y="70" width="12" height="230" fill="#ddd0b8"/>`;return g};
+function pillar(x,base,rx,n,hi,k){const r=rnd(7+k);let p='';for(let j=0;j<n;j++)p+=`<ellipse cx="${x-rx*.6+r()*rx*1.2}" cy="${base-4+r()*12}" rx="4" ry="3" fill="#8b847a"/>`;
+ return `<g class="hit" data-a="throw" data-k="${k}"><ellipse cx="${x}" cy="${base}" rx="${rx}" ry="${rx*.24}" fill="#c3b08c" stroke="#9c8762" stroke-width="3"/>${p}<rect x="${x-24}" y="${base-170}" width="48" height="172" rx="20" fill="#d9c7a3" stroke="${hi?'#c9a44c':'#9c8762'}" stroke-width="${hi?6:2}"/><rect x="${x+4}" y="${base-166}" width="14" height="164" rx="7" fill="#c3ae86"/></g>`}
+const S={
+miqat(){let g=sky('#8fcbe8','#f7e3bd')+hills(250,'#d9b98a',40,3)+hills(300,'#e8cf9c',18,5);
+ g+='<rect x="80" y="205" width="150" height="95" fill="#f4f1ea" stroke="#cfc6b4"/><path d="M110 206 Q155 130 200 206Z" fill="#ebe6d9" stroke="#cfc6b4"/><rect x="238" y="130" width="18" height="170" fill="#f4f1ea" stroke="#cfc6b4"/><path d="M234 132 l13 -30 l13 30Z" fill="#ebe6d9"/>';
+ for(let a=0;a<3;a++)g+=`<path d="M${98+a*44} 300 v-40 a14 14 0 0 1 28 0 v40Z" fill="#cdbf9f"/>`;
+ [[500,300],[560,310]].forEach(([x,y])=>{g+=`<path d="M${x} ${y} q-6 -60 4 -110" stroke="#7a5a3a" stroke-width="9" fill="none"/>`;for(let a=0;a<6;a++){const an=-150+a*40;g+=`<path d="M${x+4} ${y-110} q${Math.cos(an*Math.PI/180)*30} ${Math.sin(an*Math.PI/180)*30-10} ${Math.cos(an*Math.PI/180)*55} ${Math.sin(an*Math.PI/180)*55+10}" stroke="#3f7a3a" stroke-width="8" fill="none" stroke-linecap="round"/>`}});
+ if(c>=3)g+='<rect x="320" y="326" width="110" height="16" rx="4" fill="#2e6b4f"/>';
+ g+=fig(375,332,1.9,c>=2?'#fff':'#4f78a8');
+ if(c>=1&&c<2)for(let d=0;d<6;d++)g+=`<path d="M${345+d*12} ${200+(d%2)*14} q4 8 0 11 q-4 -3 0 -11Z" fill="#7ec3ea"/>`;
+ if(c>=4)g+='<rect x="410" y="96" width="170" height="70" rx="20" fill="#fff" stroke="#c9a44c" stroke-width="3"/><path d="M425 160 l-20 30 l40 -26Z" fill="#fff"/><text x="495" y="145" text-anchor="middle" font-family="Amiri" font-size="34" font-weight="700" fill="#8a6716">لَبَّيْكَ</text>';
+ return g},
+tawaf(){const r=rnd(11);let g='<defs><radialGradient id="mb"><stop offset="0" stop-color="#fbf9f4"/><stop offset="1" stop-color="#e6e0d3"/></radialGradient></defs><rect width="600" height="400" fill="#d8cdb8"/><circle cx="300" cy="200" r="235" fill="url(#mb)"/>';
+ for(let a=0;a<48;a++){const an=a/48*Math.PI*2;g+=`<circle cx="${300+Math.cos(an)*228}" cy="${200+Math.sin(an)*228}" r="7" fill="#cfc4ad"/>`}
+ for(let k=0;k<220;k++){const an=r()*Math.PI*2,rr=92+r()*95;const x=300+Math.cos(an)*rr,y=200+Math.sin(an)*rr;if(y>8&&y<392)g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="#fff" stroke="#bdb4a2"/>`}
+ g+='<line x1="250" y1="250" x2="125" y2="375" stroke="#2f9e5b" stroke-width="6" stroke-dasharray="10 6"/>';
+ g+='<path d="M350 168 C 400 172 400 228 350 232" fill="none" stroke="#f1ede4" stroke-width="12"/><path d="M350 168 C 400 172 400 228 350 232" fill="none" stroke="#c9c0ae" stroke-width="2"/>';
+ g+='<rect x="244" y="144" width="112" height="112" fill="#0005"/><rect x="250" y="150" width="100" height="100" fill="#15120e"/><rect x="258" y="158" width="84" height="84" fill="none" stroke="#c9a44c" stroke-width="4"/><rect x="262" y="248" width="20" height="5" fill="#c9a44c"/><circle cx="254" cy="246" r="8" fill="#555" stroke="#d8d8d8" stroke-width="3"/>';
+ for(const an of [100,10,-80,-170]){const a=an*Math.PI/180,x=300+Math.cos(a)*150,y=200+Math.sin(a)*150,rot=Math.atan2(-Math.cos(a),Math.sin(a))*180/Math.PI;g+=`<path d="M-9 -8 L9 0 L-9 8Z" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)})" fill="#8a6716"/>`}
+ g+=lbl(232,300,t(['حجرِ اسود','Hajr-e-Aswad']),'end')+lbl(395,140,t(['حطیم','Hateem']),'start')+lbl(238,140,t(['رکنِ یمانی','Rukn-e-Yamani']),'end');
+ const a=135*Math.PI/180;g+=`<g id="pil" transform="translate(${(300+Math.cos(a)*150).toFixed(1)} ${(200+Math.sin(a)*150).toFixed(1)})"><circle class="pulse" r="14" fill="#e0bd63"/><circle r="14" fill="#e0bd63" stroke="#15120e" stroke-width="3"/></g>`;
+ g+=`<text class="lbl" x="560" y="380" text-anchor="end">${num(c)} / ${num(7)}</text>`;
+ return g},
+maqam(){let g=sky('#2b4270','#e8bb84');for(let x=-20;x<620;x+=60)g+=`<path d="M${x} 270 v-90 a30 30 0 0 1 60 0 v90Z" fill="#e9dfcc" stroke="#cdbf9f"/>`;
+ g+='<rect x="0" y="262" width="600" height="138" fill="#f1ede4"/>'+kaaba(205,95,170,185);
+ g+='<ellipse cx="300" cy="350" rx="34" ry="8" fill="#0002"/><rect x="278" y="300" width="44" height="48" rx="4" fill="#c9a44c" stroke="#8f6f24" stroke-width="2"/><path d="M276 302 Q300 268 324 302Z" fill="#d8b65e" stroke="#8f6f24" stroke-width="2"/><path d="M288 310 v30 M300 310 v30 M312 310 v30" stroke="#8f6f24" stroke-width="2"/>';
+ g+='<rect x="470" y="290" width="60" height="70" rx="10" fill="#dcd8cf" stroke="#a9a397" stroke-width="2"/><rect x="494" y="325" width="12" height="10" fill="#7a7468"/>';for(let i=0;i<4;i++)g+=`<path d="M${452+i*28} 372 h18 l-3 22 h-12Z" fill="#fff" stroke="#bbb"/>`;
+ g+=fig(130,350,1.2);if(c>=1)g+=check(300,262);if(c>=2)g+=check(500,268);
+ g+=lbl(300,390,t(['مقامِ ابراہیم','Maqam-e-Ibrahim']))+lbl(500,282,t(['زمزم','Zamzam']));return g},
+sai(){let g='<rect width="600" height="400" fill="#ece5d8"/>';for(let x=-10;x<620;x+=80)g+=`<path d="M${x} 270 v-150 a40 40 0 0 1 80 0 v150Z" fill="#ddd3c1"/>`;
+ g+='<rect width="600" height="64" fill="#e3d9c6"/>';for(let x=0;x<600;x+=40)g+=`<circle cx="${x+20}" cy="40" r="6" fill="#fff6d8"/>`;
+ g+='<rect x="0" y="268" width="600" height="132" fill="#f5f1ea"/><line x1="0" y1="330" x2="600" y2="330" stroke="#e1d9ca" stroke-width="3"/>';
+ for(const x of [240,360])g+=`<rect x="${x-8}" y="64" width="16" height="204" fill="#2f9e5b"/><rect x="${x-18}" y="64" width="36" height="204" fill="#2f9e5b" opacity=".2"/>`;
+ g+='<path d="M0 300 Q10 214 80 206 Q150 214 175 300Z" fill="#9c8a72"/><path d="M30 260 q30 -30 60 -20 q-20 10 -60 20Z" fill="#b5a48a"/><path d="M600 300 Q590 214 520 206 Q450 214 425 300Z" fill="#9c8a72"/><path d="M570 260 q-30 -30 -60 -20 q20 10 60 20Z" fill="#b5a48a"/>';
+ g+=lbl(85,190,t(['صفا','Safa']))+lbl(515,190,t(['مروہ','Marwa']))+lbl(300,256,t(['سبز بتیاں','Hari battiyan']));
+ g+=fig(c%2?470:130,345,1.5,'#fff','pil');g+=`<text class="lbl" x="300" y="388" text-anchor="middle">${num(c)} / ${num(7)}</text>`;return g},
+halq(){let g=sky('#f3dcae','#e8c07a')+kaaba(440,120,90,100)+'<rect y="300" width="600" height="100" fill="#d8b277"/>';
+ g+='<path d="M170 400 Q180 300 300 290 Q420 300 430 400Z" fill="#fff" stroke="#d7cfbf"/><path d="M200 330 L380 400" stroke="#e6e0d3" stroke-width="10"/><rect x="282" y="250" width="36" height="50" fill="#b9825a"/><circle cx="300" cy="200" r="70" fill="#c48a5e"/><circle cx="230" cy="205" r="12" fill="#b9825a"/><circle cx="370" cy="205" r="12" fill="#b9825a"/><path d="M272 212 q8 6 16 0 M312 212 q8 6 16 0" stroke="#4a3426" stroke-width="3" fill="none"/><path d="M285 245 q15 8 30 0" stroke="#7a4f36" stroke-width="3" fill="none"/>';
+ g+='<path d="M232 190 Q235 120 300 128 Q365 120 368 190 Q352 160 300 158 Q248 160 232 190Z" fill="#2b211b"/>';
+ g+=`<g transform="translate(${c<1?420:372} ${c<1?150:140}) rotate(-35)"><circle cx="-14" cy="34" r="11" fill="none" stroke="#5d554a" stroke-width="5"/><circle cx="14" cy="34" r="11" fill="none" stroke="#5d554a" stroke-width="5"/><path d="M-6 24 L18 -30 M6 24 L-18 -30" stroke="#8a8f96" stroke-width="6" stroke-linecap="round"/></g>`;
+ if(c>=1)g+=`<path d="M352 196 l14 6 M356 188 l12 10" stroke="#2b211b" stroke-width="3"/><rect x="120" y="30" width="360" height="56" rx="14" fill="#15120e"/><text class="lbl" x="300" y="68" text-anchor="middle" style="fill:#e8c56c;stroke:none">${t(['عمرۂ تمتع مکمل','Umrah-e-Tamattu mukammal'])}</text>`;return g},
+mina(){const SK=[['#79bde6','#f6e2b8'],['#79bde6','#f6e2b8'],['#e9a35c','#f8dcae'],['#4a3a6b','#e88a5a'],['#0f1a3a','#2b3566'],['#5f7fb5','#f3c48f']][c];let g=sky(SK[0],SK[1]);
+ if(c<=2)g+=`<circle cx="${430+c*40}" cy="${80+c*40}" r="30" fill="#fff3c4"/>`;else if(c===3)g+='<circle cx="520" cy="205" r="34" fill="#ffb36b"/>';else if(c===4){g+='<circle cx="470" cy="80" r="26" fill="#f6eec9"/><circle cx="482" cy="72" r="24" fill="#0f1a3a"/>';const r=rnd(5);for(let k=0;k<40;k++)g+=`<circle cx="${r()*600}" cy="${r()*170}" r="1.6" fill="#fff"/>`}else g+='<ellipse cx="80" cy="215" rx="120" ry="40" fill="#ffd9a0" opacity=".7"/>';
+ g+=hills(210,c===4?'#3d3242':'#8d6f55',70,9)+'<rect y="205" width="600" height="195" fill="'+(c===4?'#5a4d48':'#e3cfa8')+'"/>';
+ for(let row=0;row<4;row++)for(let k=0;k<10;k++)g+=tent(k*62-20+(row%2)*30,240+row*48);
+ g+=fig(300,392,1.4);return g},
+arafat(){const SK=[['#8ccbe9','#f7e4bd'],['#8ccbe9','#f7e4bd'],['#9cc6df','#f7dcae'],['#e6a66e','#fbd9a0'],['#f08a4b','#ffd59a'],['#a94b3a','#f6b26b']][c];let g=sky(SK[0],SK[1]);
+ g+=`<circle cx="${140+c*70}" cy="${70+c*48}" r="${c>=4?36:30}" fill="${c>=4?'#ffb06b':'#fff3c4'}"/>`;
+ g+=hills(270,'#c9a77c',30,4)+'<path d="M170 300 Q230 240 270 200 Q295 170 300 168 Q310 170 330 200 Q370 240 430 300Z" fill="#9a7b5c"/><path d="M270 200 Q290 175 300 170 L300 300 L230 300Z" fill="#b08f6c"/><rect x="295" y="128" width="10" height="44" fill="#fff" stroke="#bbb"/>';
+ g+='<rect y="296" width="600" height="104" fill="#e3c690"/>';const r=rnd(21);
+ for(let k=0;k<9;k++){const x=20+k*70+r()*20;g+=`<rect x="${x-3}" y="270" width="6" height="30" fill="#6b4f35"/><circle cx="${x}" cy="262" r="20" fill="#4f8a3c"/><circle cx="${x+10}" cy="256" r="12" fill="#62a04a"/>`}
+ g+='<defs><g id="mp"><ellipse cx="0" cy="1" rx="6" ry="2" fill="#0002"/><rect x="-4" y="-14" width="8" height="15" rx="3" fill="#fff" stroke="#ccc"/><circle cx="0" cy="-18" r="3.5" fill="#b9825a"/></g></defs>';
+ for(let k=0;k<70;k++)g+=`<use href="#mp" x="${(r()*580+10).toFixed(0)}" y="${(312+r()*82).toFixed(0)}"/>`;
+ g+=lbl(300,115,t(['جبلِ رحمت','Jabal-e-Rahmat']));return g},
+muzd(){const r=rnd(3);let g=sky('#0b1433','#2a2f55');for(let k=0;k<70;k++)g+=`<circle cx="${(r()*600).toFixed(0)}" cy="${(r()*220).toFixed(0)}" r="${(r()*1.6+.6).toFixed(1)}" fill="#fff"/>`;
+ g+='<circle cx="500" cy="70" r="26" fill="#f6eec9"/><circle cx="512" cy="62" r="24" fill="#0f1838"/>';for(let k=0;k<30;k++)g+=`<circle cx="${k*20+5}" cy="${236+r()*6}" r="2" fill="#ffd27a"/>`;
+ g+='<path d="M0 250 Q150 235 300 248 T600 245 V400 H0Z" fill="#4b3f33"/>';
+ for(let k=0;k<7;k++)g+=`<ellipse cx="${40+k*85}" cy="${268+(k%3)*8}" rx="20" ry="6" fill="#ece6da"/><circle cx="${58+k*85}" cy="${265+(k%3)*8}" r="5" fill="#b9825a"/>`;
+ const r2=rnd(17);for(let k=0;k<12;k++){const x=(50+(k%6)*95+r2()*30).toFixed(0),y=(305+Math.floor(k/6)*48+r2()*20).toFixed(0);if(!picked.includes(k))g+=`<g class="hit" data-a="peb" data-k="${k}"><circle cx="${x}" cy="${y}" r="24" fill="#fff1"/><ellipse cx="${x}" cy="${y}" rx="8" ry="6" fill="#c8bfb0" stroke="#fff" stroke-width="1.5"/></g>`}
+ g+=`<text class="lbl" x="300" y="292" text-anchor="middle" style="fill:#fff;stroke:#0008">${t(L.peb)}${num(c)} / ${num(7)}</text>`;return g},
+aqabah(){let g=sky('#8fcbe8','#f6e7c8')+building()+'<rect y="296" width="600" height="104" fill="#e4d6bb"/>';g+=pillar(330,318,120,c,false,2);g+=fig(110,370,1.4);g+='<circle id="pb" r="6" fill="#7d766b" opacity="0"/>';g+=lbl(330,128,t(['جمرۂ عقبہ (بڑا)','Jamrah-e-Aqabah (Bara)']))+`<text class="lbl" x="540" y="388" text-anchor="middle">${num(c)} / ${num(7)}</text>`;return g},
+order(){const p=P[st.i],n=p.steps.length,sp=600/n,tw=sp-22;let g='<rect width="600" height="400" fill="#f4ead7"/><path d="M0 330 H600" stroke="#e2d3b4" stroke-width="40"/>';
+ const ic={pillar:(x,y)=>`<rect x="${x-14}" y="${y-58}" width="28" height="70" rx="12" fill="#d9c7a3" stroke="#9c8762" stroke-width="2"/><ellipse cx="${x}" cy="${y+14}" rx="36" ry="10" fill="#c3b08c"/>`,
+  sheep:(x,y)=>`<ellipse cx="${x-6}" cy="${y-10}" rx="30" ry="20" fill="#fff" stroke="#ccc"/>${[-24,-10,4,16].map(d=>`<circle cx="${x+d}" cy="${y-26}" r="10" fill="#fff"/>`).join('')}<ellipse cx="${x+28}" cy="${y-18}" rx="11" ry="8" fill="#3b3029"/><path d="M${x-24} ${y+6} v18 M${x-10} ${y+6} v18 M${x+6} ${y+6} v18 M${x+16} ${y+6} v18" stroke="#3b3029" stroke-width="4"/>`,
+  scissors:(x,y)=>`<circle cx="${x-16}" cy="${y+10}" r="12" fill="none" stroke="#5d554a" stroke-width="5"/><circle cx="${x+16}" cy="${y+10}" r="12" fill="none" stroke="#5d554a" stroke-width="5"/><path d="M${x-8} ${y} L${x+20} ${y-50} M${x+8} ${y} L${x-20} ${y-50}" stroke="#8a8f96" stroke-width="7" stroke-linecap="round"/>`,
+  kaaba:(x,y)=>kaaba(x-34,y-44,38,50),
+  mat:(x,y)=>`<rect x="${x-22}" y="${y-56}" width="44" height="76" rx="4" fill="#2e6b4f"/><path d="M${x-12} ${y-26} q12 -26 24 0 v32 h-24Z" fill="#c9a44c"/>`,
+  hills:(x,y)=>`<path d="M${x-44} ${y+14} q8 -40 24 -40 q16 0 20 40Z M${x+44} ${y+14} q-8 -40 -24 -40 q-16 0 -20 40Z" fill="#9c8a72"/><path d="M${x-18} ${y} h36 m-8 -7 l8 7 l-8 7" stroke="#2f9e5b" stroke-width="3" fill="none"/>`};
+ for(let k=0;k<n;k++){const x=sp*k+sp/2,y=200;g+=`<rect x="${x-tw/2}" y="${y-110}" width="${tw}" height="190" rx="14" fill="${k<c?'#fff':'#efe4cd'}" stroke="${k===c?'#c9a44c':'#d8c9a8'}" stroke-width="${k===c?5:2}" stroke-dasharray="${k<c?0:'8 6'}"/>`;
+  g+=`<circle cx="${x}" cy="${y-110}" r="18" fill="#15120e"/><text x="${x}" y="${y-103}" text-anchor="middle" fill="#e8c56c" font-size="20" font-weight="700">${num(k+1)}</text>`;
+  g+=k<c?ic[p.ic[k]](x,y+10)+`<text class="lbl" x="${x}" y="${y+68}" text-anchor="middle" style="font-size:${n>4?15:18}px">${t(p.lab[k])}</text>`:`<text x="${x}" y="${y+20}" text-anchor="middle" font-size="56" fill="#c9b78f">?</text>`}
+ return g},
+jam(){let g=sky('#8fcbe8','#f6e7c8')+building()+'<rect y="296" width="600" height="104" fill="#e4d6bb"/>';const cur=Math.min(2,Math.floor(c/7));
+ [110,300,490].forEach((x,k)=>{const n=Math.max(0,Math.min(7,c-k*7));g+=pillar(x,330,78,n,k===cur&&c<21,k)+lbl(x,380,`${t(JN[k])}  ${num(n)}/${num(7)}`)});
+ g+='<circle id="pb" r="6" fill="#7d766b" opacity="0"/>';return g},
+end(){const r=rnd(8);let g=sky('#0c1530','#3a3260');for(let k=0;k<80;k++)g+=`<circle cx="${(r()*600).toFixed(0)}" cy="${(r()*200).toFixed(0)}" r="${(r()*1.6+.5).toFixed(1)}" fill="#fff"/>`;
+ g+='<rect y="290" width="600" height="110" fill="#e9e3d6"/>'+kaaba(220,140,150,160);for(let x=-20;x<620;x+=60)g+=`<path d="M${x} 300 v-40 a30 30 0 0 1 60 0 v40Z" fill="#e9dfcc" opacity=".5"/>`;
+ g+=`<text x="300" y="95" text-anchor="middle" font-size="${st.lang==='ur'?44:46}" font-weight="700" fill="#e8c56c" font-family="${FF()}">${t(['حج مبارک','Hajj Mubarak'])}</text>`;return g}
+};
+/* ---------- 3D ---------- */
+const ease=p=>p<.5?2*p*p:1-((2-2*p)**2)/2;
+let l3=0;
+function load3(){if(l3)return;l3=1;const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=()=>{scene();try{document.fonts.ready.then(()=>{if(st.v3){V3.reset();scene()}})}catch(e){}};s.onerror=()=>{st.v3=false;l3=0;msg=t(L.fail);mw=true;render()};document.head.appendChild(s)}
+const V3=(()=>{
+ let R=null,S3=null,cam,cp,ct,el,ov,ro3,ray,key='',o={},cc=0,pk=[],raf=0,anim=null,last=0,yaw=0,yawT=0,pitch=0,pitchT=0,down=null,snap=true,fail=false;
+ const api={onPick:null},hiQ=!(innerWidth<600||(navigator.hardwareConcurrency||8)<=4);
+ const V=(x,y,z)=>new THREE.Vector3(x,y,z),col=h=>new THREE.Color(h).convertSRGBToLinear();
+ const M=(c,q={})=>new THREE.MeshStandardMaterial({color:col(c),roughness:q.r==null?.85:q.r,metalness:q.m||0,emissive:col(q.e||0),flatShading:!!q.f,map:q.map||null,side:q.s||THREE.FrontSide});
+ const MB=c=>new THREE.MeshBasicMaterial({color:col(c),toneMapped:false});
+ const add=(g,m,x=0,y=0,z=0,par,sh=true)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.castShadow=sh;q.receiveShadow=true;(par||S3).add(q);return q};
+ const Bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d),Cy=(a,b,h,s=12)=>new THREE.CylinderGeometry(a,b,h,s),Sp=(r,a=16,b=12)=>new THREE.SphereGeometry(r,a,b);
+ /* textures drawn in canvas */
+ function ctex(w,h,fn,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());return t}
+ const marble=(rx,ry,b='#f4f1eb')=>ctex(512,512,(g,w,h)=>{g.fillStyle=b;g.fillRect(0,0,w,h);const r=rnd(7);for(let i=0;i<46;i++){g.strokeStyle=`rgba(140,128,112,${.05+r()*.09})`;g.lineWidth=.5+r()*1.6;g.beginPath();let x=r()*w,y=r()*h;g.moveTo(x,y);for(let k=0;k<6;k++){x+=(r()-.5)*110;y+=(r()-.5)*110;g.lineTo(x,y)}g.stroke()}g.strokeStyle='rgba(110,100,85,.16)';g.lineWidth=2;for(let i=0;i<=w;i+=128){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.moveTo(0,i);g.lineTo(w,i);g.stroke()}},rx,ry);
+ const sand=(b,rx)=>ctex(512,512,(g,w,h)=>{g.fillStyle=b;g.fillRect(0,0,w,h);const r=rnd(3);for(let i=0;i<70;i++){g.fillStyle=`rgba(${r()<.5?'255,250,235':'90,70,40'},.05)`;g.beginPath();g.arc(r()*w,r()*h,10+r()*60,0,7);g.fill()}for(let i=0;i<9000;i++){g.fillStyle=`rgba(${r()<.5?'255,255,245':'70,55,35'},${.06+r()*.12})`;g.fillRect(r()*w,r()*h,1.5,1.5)}},rx,rx);
+ const kiswah=()=>ctex(256,256,(g,w,h)=>{g.fillStyle='#131110';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.055)';g.lineWidth=2;for(let i=-w;i<w*2;i+=32){g.beginPath();g.moveTo(i,0);g.lineTo(i+h,h);g.moveTo(i,h);g.lineTo(i+h,0);g.stroke()}},5,5);
+ const band=()=>ctex(2048,128,(g,w,h)=>{g.fillStyle='#141210';g.fillRect(0,0,w,h);g.fillStyle='#d8b45a';g.fillRect(0,8,w,7);g.fillRect(0,h-15,w,7);g.font='700 64px Amiri,serif';g.textAlign='center';g.textBaseline='middle';for(let i=0;i<4;i++)g.fillText('لَا إِلٰهَ إِلَّا اللّٰهُ',w/8+i*w/4,h/2+6)});
+ const door=()=>ctex(256,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#e8c56c');gr.addColorStop(1,'#a8822e');g.fillStyle=gr;g.fillRect(0,0,w,h);g.strokeStyle='#7a5c1c';g.lineWidth=6;g.strokeRect(14,14,w-28,h-28);g.beginPath();g.moveTo(w/2,14);g.lineTo(w/2,h-14);g.stroke();g.fillStyle='#8f6c22';for(let y=60;y<h-40;y+=70)for(const x of [w/4,w*3/4]){g.beginPath();g.arc(x,y,14,0,7);g.fill()}});
+ function archRow(g,w,h,n,c1,c2,top){for(let i=0;i<n;i++){const x=(i+.5)*w/n,aw=w/n*.36;for(const [cl,s] of [[c1,1],[c2,.82]]){g.fillStyle=cl;g.beginPath();g.moveTo(x-aw*s,h);g.lineTo(x-aw*s,top+aw*s);g.arc(x,top+aw*s,aw*s,Math.PI,0);g.lineTo(x+aw*s,h);g.fill()}}}
+ const arcade=(rx,b='#ece3d1')=>ctex(512,256,(g,w,h)=>{g.fillStyle=b;g.fillRect(0,0,w,h);archRow(g,w,h-14,4,'#c8baa2','#6f6353',60);g.fillStyle='#d9ccb4';g.fillRect(0,0,w,22);g.fillRect(0,h-14,w,14);g.fillStyle='#b9aa90';g.fillRect(0,22,w,4)},rx,1);
+ const stone=(rx,ry)=>ctex(256,256,(g,w,h)=>{g.fillStyle='#d9c7a3';g.fillRect(0,0,w,h);g.strokeStyle='rgba(120,98,62,.35)';g.lineWidth=2;for(let y=0;y<h;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();for(let x=(y/32%2)*32;x<w;x+=64){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+32);g.stroke()}}},rx,ry);
+ const glow=(c,s)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex(128,128,(g,w,h)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,c);r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,w,h)}),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,toneMapped:false}));sp.scale.set(s,s,1);S3.add(sp);return sp};
+ function init(){if(R)return true;if(fail)return false;try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){fail=true;return false}
+  R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+  cam=new THREE.PerspectiveCamera(60,1.5,.1,2200);cp=V(0,0,0);ct=V(0,0,0);ray=new THREE.Raycaster();el=R.domElement;
+  ov=document.createElement('div');ro3=new ResizeObserver(size);
+  el.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,a:yawT,b:pitchT,m:false}});
+  el.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)+Math.abs(dy)>6)down.m=true;yawT=down.a+dx*.006;if(e.pointerType==='mouse')pitchT=Math.max(-.6,Math.min(.6,down.b+dy*.004))});
+  el.addEventListener('pointerup',e=>{if(down&&!down.m)pickAt(e);down=null});
+  el.addEventListener('pointercancel',()=>{down=null});el.addEventListener('pointerleave',()=>{down=null});
+  return true}
+ function size(){const b=$('#scene'),w=b.clientWidth,h=b.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+ function pickAt(e){if(!o.hits||!api.onPick)return;const r=el.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);const h=ray.intersectObjects(o.hits.filter(m=>!pk.includes(m.userData.k)))[0];if(h)api.onPick(h.object.userData.k)}
+ function play(dur,f,end){const a={t0:performance.now(),dur:RM?300:dur,f,end};anim=a;setTimeout(()=>{if(anim===a){a.f(1);anim=null;a.end()}},a.dur+400)}
+ function loop(now){raf=requestAnimationFrame(loop);const dt=Math.min(.1,(now-(last||now))/1000);last=now;
+  if(anim){const a=anim,p=Math.min(1,(now-a.t0)/a.dur);a.f(p);if(p>=1){anim=null;a.end()}}
+  if(o.tick)o.tick(dt,now/1000);const b=o.base(),k=snap||anim?1:1-Math.exp(-dt*4);cp.lerp(b.p,k);ct.lerp(b.t,k);snap=false;
+  yaw+=(yawT-yaw)*Math.min(1,dt*6);pitch+=(pitchT-pitch)*Math.min(1,dt*6);cam.position.copy(cp);cam.lookAt(ct);cam.rotateY(yaw);cam.rotateX(pitch);R.render(S3,cam)}
+ function paintSky(top,hor,bot){const p=o.sky.geometry.attributes.position,c=o.sky.geometry.attributes.color,a=col(top),b=col(hor),d=col(bot),t=new THREE.Color();for(let i=0;i<p.count;i++){const y=p.getY(i)/1000;if(y>0)t.copy(b).lerp(a,Math.pow(y,.5));else t.copy(b).lerp(d,Math.min(1,-y*5));c.setXYZ(i,t.r,t.g,t.b)}c.needsUpdate=true;S3.fog.color.copy(b)}
+ function env(q){if(S3)S3.traverse(x=>{if(x.geometry)x.geometry.dispose();if(x.material){if(x.material.map)x.material.map.dispose();x.material.dispose()}});
+  S3=new THREE.Scene();S3.fog=new THREE.Fog(col(q.hor),q.fn||90,q.ff||700);
+  const sg=new THREE.SphereGeometry(1000,32,20);sg.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(sg.attributes.position.count*3),3));
+  o.sky=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));o.sky.renderOrder=-1;S3.add(o.sky);paintSky(q.top,q.hor,q.gr);
+  o.hemi=new THREE.HemisphereLight(col(q.hs||0xe4ecf2),col(q.gr),q.hi||.8);
+  const s=new THREE.DirectionalLight(col(q.sc||0xfff2dc),q.si==null?1.6:q.si);s.castShadow=!q.ns;if(!q.ns){s.shadow.mapSize.set(hiQ?2048:1024,hiQ?2048:1024);const sc=s.shadow.camera,e=q.sh||60;sc.left=sc.bottom=-e;sc.right=sc.top=e;sc.near=1;sc.far=600;s.shadow.bias=-.0005;s.shadow.normalBias=.04}
+  o.sun=s;o.focus=q.focus||V(0,0,0);o.sdir=(q.sdir||V(.45,.8,.35)).normalize();s.target.position.copy(o.focus);s.position.copy(o.focus).addScaledVector(o.sdir,250);S3.add(o.hemi,s,s.target)}
+ function ground(c,tex,s=1400){const g=add(new THREE.PlaneGeometry(s,s),M(0xffffff,{map:tex||sand(c,90),r:.95}),0,0,0,null,false);g.rotation.x=-Math.PI/2;return g}
+ function label(txt,x,y,z,s=1.4,ar){const cv=document.createElement('canvas');cv.width=1024;cv.height=200;const g=cv.getContext('2d'),rtl=ar||RTL();g.font=`700 ${rtl?70:64}px ${ar?'Amiri':st.lang==='ur'?'"Noto Nastaliq Urdu"':st.lang==='fa'?'Vazirmatn':'Lexend'},sans-serif`;
+  const w=Math.min(1000,g.measureText(txt).width+80),x0=(1024-w)/2;g.fillStyle='rgba(21,18,14,.85)';g.beginPath();g.moveTo(x0+40,16);g.arcTo(x0+w,16,x0+w,184,40);g.arcTo(x0+w,184,x0,184,40);g.arcTo(x0,184,x0,16,40);g.arcTo(x0,16,x0+w,16,40);g.fill();
+  g.fillStyle='#e8c56c';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,512,rtl?112:102);const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true,toneMapped:false,fog:false}));sp.renderOrder=9;sp.scale.set(s*5.12,s,1);sp.position.set(x,y,z);S3.add(sp);return sp}
+ function crowd(n,fn,par){const gb=new THREE.LatheGeometry([[0,0],[.3,0],[.29,.45],[.25,.95],[.23,1.22],[.15,1.36],[0,1.4]].map(p=>new THREE.Vector2(p[0],p[1])),8),gh=Sp(.13,8,6);gh.translate(0,1.53,0);
+  const mb=new THREE.InstancedMesh(gb,M(0xffffff,{r:.9}),n),mh=new THREE.InstancedMesh(gh,M(0xffffff,{r:.7}),n),m=new THREE.Matrix4(),s=V(1,1,1),qq=new THREE.Quaternion(),Y=V(0,1,0),cw=col(0xf6f4ee),cd=col(0x2c2926),sk=col(0xb98560),rr=rnd(n+3);
+  for(let i=0;i<n;i++){const q=fn(i),k=.9+rr()*.18,w=i%4===3;qq.setFromAxisAngle(Y,q[2]||0);s.set(k,k,k);m.compose(V(q[0],0,q[1]),qq,s);mb.setMatrixAt(i,m);mh.setMatrixAt(i,m);mb.setColorAt(i,w?cd:cw);mh.setColorAt(i,w?cd:sk)}
+  mb.castShadow=mh.castShadow=true;mb.receiveShadow=true;mb.frustumCulled=mh.frustumCulled=false;(par||S3).add(mb,mh)}
+ function rock(r,det,amp,seed,c,x,y,z,sx=1,sy=1,sz=1){const g=new THREE.IcosahedronGeometry(r,det),p=g.attributes.position,map={},rr=rnd(seed),a=rr()*9,b=rr()*9,d=rr()*9;
+  for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),kk=X.toFixed(2)+','+Y.toFixed(2)+','+Z.toFixed(2);if(!(kk in map)){const u=X/r,v=Y/r,w=Z/r;map[kk]=1+amp*(Math.sin(u*3.1+a)*Math.cos(w*2.7+b)+.6*Math.sin(v*4.3+d)+.35*Math.sin((u+w)*7+a))/1.9+(rr()-.5)*amp*.35}const f=map[kk];p.setXYZ(i,X*f,Y*f,Z*f)}
+  g.computeVertexNormals();const q=add(g,M(c,{f:true,r:.95}),x,y,z);q.scale.set(sx,sy,sz);return q}
+ function peak(m){const p=m.geometry.attributes.position;let bi=0;for(let i=1;i<p.count;i++)if(p.getY(i)>p.getY(bi))bi=i;return V(p.getX(bi),p.getY(bi),p.getZ(bi)).multiply(m.scale).add(m.position)}
+ function minaret(x,z,h){const w=M(0xf1ebde,{r:.6}),gd=M(0xd4b057,{m:.4,r:.35,e:0x2a1e05});add(Cy(1.9,2.3,h*.55,14),w,x,h*.275,z);const b1=add(new THREE.TorusGeometry(2.5,.35,8,24),w,x,h*.55,z);b1.rotation.x=Math.PI/2;
+  add(Cy(1.4,1.7,h*.28,14),w,x,h*.69,z);const b2=add(new THREE.TorusGeometry(1.9,.3,8,24),w,x,h*.83,z);b2.rotation.x=Math.PI/2;add(Cy(1.1,1.3,h*.08,12),w,x,h*.87,z);add(new THREE.ConeGeometry(1.4,h*.1,14),gd,x,h*.96,z);
+  const cr=add(new THREE.TorusGeometry(.8,.13,8,20,Math.PI*1.5),gd,x,h*1.03,z);cr.rotation.z=Math.PI*.25}
+ function palm(x,z,s=1){const r=rnd(Math.abs(Math.round(x*7+z*3))+11);add(Cy(.3*s,.5*s,9*s,7),M(0x7a5a3a,{r:1}),x,4.5*s,z);const lf=new THREE.ConeGeometry(.55*s,5.8*s,4);lf.translate(0,2.9*s,0);lf.scale(1,1,.25);
+  for(let i=0;i<10;i++){const q=add(lf,M(r()<.5?0x3f7a3a:0x4d8a3f,{f:true}),x,9*s,z);q.rotation.set(0,i/10*Math.PI*2+r()*.3,1.1+r()*.35,'YXZ')}}
+ function sheep(x,z){const w=M(0xf4f1ea,{r:1}),d=M(0x3b3029);const b=add(Sp(.6,12,10),w,x,.95,z);b.scale.set(1.4,.85,.85);add(Sp(.26,10,8),d,x+.85,1.15,z);add(Sp(.1,6,5),d,x+.82,1.33,z+.18);add(Sp(.1,6,5),d,x+.82,1.33,z-.18);for(const [a,c] of [[-.4,-.25],[-.4,.25],[.4,-.25],[.4,.25]])add(Cy(.06,.06,.6,6),d,x+a,.3,z+c)}
+ function wallR(par,y,h,r,rep,b){add(new THREE.CylinderGeometry(r,r,h,120,1,true),M(0xffffff,{map:arcade(rep,b),s:THREE.BackSide,r:.8}),0,y,0,par,false)}
+ const B3={
+ miqat(){env({top:0x3d8fd0,hor:0xd8eaf2,gr:0xe8cf9c,si:1.7,sh:70,focus:V(0,0,-30)});ground('#e3c895');
+  add(Bx(34,11,20),M(0xffffff,{map:arcade(4,'#f3eee3')}),0,5.5,-42);add(Cy(7,7,3,24),M(0xf1ebde),0,12.5,-42);add(new THREE.SphereGeometry(7.2,32,16,0,Math.PI*2,0,Math.PI/2),M(0xf3efe6,{r:.5}),0,14,-42);add(new THREE.ConeGeometry(.5,3,10),M(0xd4b057,{m:.4,r:.35}),0,22.5,-42);
+  minaret(20,-34,36);for(const x of [-30,30])add(Bx(.8,2.2,40),M(0xeee6d6),x,1.1,-30);
+  [[-24,-24],[-30,-10],[26,-12],[34,-26],[-14,-6],[14,-4],[42,-8]].forEach(([x,z],i)=>palm(x,z,.9+i%3*.12));
+  const r=rnd(4);crowd(60,()=>[(r()-.5)*36,-16-r()*12,r()*6]);
+  label(t(['میقات کی مسجد','Miqat ki masjid']),0,27,-42,5);o.tb=label('لَبَّيْكَ اللّٰهُمَّ لَبَّيْكَ',0,7,-18,3,true);
+  o.base=()=>({p:V(0,1.6,10),t:V(0,8,-40)});o.upd=c=>{o.tb.visible=c>=4}},
+ haram(mode){const night=mode==='wida'||mode==='end';
+  env(night?{top:0x030818,hor:0x1d2c55,gr:0x9a9080,hs:0xfff0d6,hi:1.15,si:.5,sc:0xffe0b0,sh:55}:{top:0x3d8fd0,hor:0xd6e8f0,gr:0xd8cdb8,hi:.75,si:1.75,sh:55});
+  ground('#d6cbb5');const fl=add(new THREE.CircleGeometry(84,96),M(0xffffff,{r:.3,map:marble(16,16)}),0,.02,0,null,false);fl.rotation.x=-Math.PI/2;
+  wallR(S3,6.5,13,84,40);wallR(S3,19.5,13,94,44,'#e6dcc8');add(new THREE.CylinderGeometry(95,95,2,120,1,true),M(0xe3d8c3,{s:THREE.DoubleSide}),0,27,0,null,false);
+  const lg=add(new THREE.RingGeometry(84,94,120),M(0xe2d7c2,{s:THREE.DoubleSide}),0,13,0,null,false);lg.rotation.x=-Math.PI/2;
+  const cm=M(0xf1ebde,{r:.5});for(let i=0;i<64;i++){const a=i/64*Math.PI*2,x=Math.cos(a)*82.6,z=Math.sin(a)*82.6;add(Cy(.65,.75,12,10),cm,x,6,z);add(Bx(1.6,.6,1.6),cm,x,12.3,z);if(night)add(Sp(.45,8,6),MB(0xffe3a0),Math.cos(a)*81.5,11,Math.sin(a)*81.5,null,false)}
+  for(let i=0;i<7;i++){const a=i/7*Math.PI*2+.4;minaret(Math.cos(a)*108,Math.sin(a)*108,92)}
+  const hx=6,hz=5.5;add(Bx(12.9,.55,11.9),M(0xffffff,{map:marble(2,2),r:.4}),0,.27,0);
+  add(Bx(12,13,11),M(0xffffff,{map:kiswah(),r:.7}),0,6.8,0);add(Bx(12.06,1.4,11.06),M(0xffffff,{map:band(),r:.45,e:0x120c03}),0,9.7,0);
+  add(new THREE.PlaneGeometry(1.9,3.4),M(0xffffff,{map:door(),m:.35,r:.35,e:0x241a06}),2.6,4.2,-hz-.04,null,false).rotation.y=Math.PI;
+  const ring=add(new THREE.TorusGeometry(.34,.11,10,24),M(0xd8d8d8,{m:.7,r:.25}),hx+.05,1.6,-hz-.05);ring.rotation.y=Math.PI*.75;add(Sp(.28,14,10),M(0x231e1a,{r:.4}),hx+.02,1.6,-hz-.02);
+  const sh=new THREE.Shape();sh.absarc(0,0,7.2,-Math.PI/2,Math.PI/2,false);sh.absarc(0,0,6.4,Math.PI/2,-Math.PI/2,true);const hg=new THREE.ExtrudeGeometry(sh,{depth:1.3,bevelEnabled:false,curveSegments:28});hg.rotateX(-Math.PI/2);
+  const hm=add(hg,M(0xffffff,{map:marble(1,1),r:.35}),-hx,0,0);hm.rotation.y=Math.PI;hm.scale.set(1,1,.74);
+  const gl=new THREE.Group();gl.position.set(hx,.05,-hz);gl.rotation.y=Math.atan2(hx,-hz);S3.add(gl);add(new THREE.PlaneGeometry(.45,60),MB(0x22c565),0,0,30,gl,false).rotation.x=-Math.PI/2;
+  const gd=M(0xd4b057,{m:.45,r:.3,e:0x2a1e05});add(Cy(1.15,1.25,.5,8),M(0xffffff,{map:marble(1,1),r:.35}),2.6,.25,-hz-8);add(Cy(.8,.8,1.7,8),gd,2.6,1.35,-hz-8);add(new THREE.SphereGeometry(.82,16,10,0,Math.PI*2,0,Math.PI/2),gd,2.6,2.2,-hz-8);add(new THREE.ConeGeometry(.15,.5,8),gd,2.6,3.2,-hz-8);
+  const G=new THREE.Group();S3.add(G);const r=rnd(9);crowd(mode==='end'?450:900,()=>{let a,d,x,z;do{a=r()*Math.PI*2;d=r()<.3?9.6+r()*7:24+r()*28;x=Math.cos(a)*d;z=-Math.sin(a)*d}while(Math.hypot(x-2.6,z+hz+8)<2.2);return[x,z,r()*6]},G);o.tick=dt=>{G.rotation.y+=dt*.03};
+  if(mode==='tawaf'||mode==='wida'){label(t(['حجرِ اسود','Hajr-e-Aswad']),hx+1.6,4.6,-hz-1.6,1.8);label(t(['رکنِ یمانی','Rukn-e-Yamani']),hx+1.6,4.6,hz+1.6,1.8);label(t(['حطیم','Hateem']),-hx-9,3.6,0,1.8);label(t(['مقامِ ابراہیم','Maqam-e-Ibrahim']),2.6,4.2,-hz-8,1.5);
+   const a0=Math.atan2(hz,hx),R0=20;o.lapA=0;o.lapOK=true;o.base=()=>{const a=a0+o.lapA,p=V(R0*Math.cos(a),2.3+(o.lapA?Math.sin(o.lapA*60)*.04:0),-R0*Math.sin(a));return{p,t:p.clone().add(V(-Math.sin(a)*4-Math.cos(a)*10,2.2,-Math.cos(a)*4+Math.sin(a)*10))}}}
+  else if(mode==='maqam'){for(let i=0;i<3;i++)add(Cy(.38,.38,1.2,16),M(0xd8d4cc,{m:.3,r:.4}),-1.4-i*.9,.6,-hz-11);label(t(['زمزم','Zamzam']),-2.3,2.1,-hz-11,.9);label(t(['مقامِ ابراہیم','Maqam-e-Ibrahim']),2.6,4,-hz-8,1);
+   const mt=add(new THREE.PlaneGeometry(1,2),M(0x2e6b4f),2.6,.04,-hz-10.4,null,false);mt.rotation.x=-Math.PI/2;o.upd=c=>{mt.visible=c>=1};o.base=()=>({p:V(2.6,1.7,-hz-13),t:V(0,4.8,0)})}
+  else if(mode==='end'){label(t(['حج مبارک','Hajj Mubarak']),0,21,0,4);o.base=()=>{const a=performance.now()/1000*.06;return{p:V(38*Math.cos(a),6,-38*Math.sin(a)),t:V(0,7,0)}}}
+  else{if(mode==='halq'){const bn=label(t(['عمرۂ تمتع مکمل','Umrah-e-Tamattu mukammal']),0,20,0,3);o.upd=c=>{bn.visible=c>=1}}o.base=()=>({p:V(-10,1.7,-42),t:V(0,7,0)})}},
+ sai(){env({top:0xcfe0ea,hor:0xefe8dc,gr:0xe8e0d0,hs:0xfffaf0,hi:1.15,si:.55,sh:80,sdir:V(.15,1,.25)});
+  const fl=add(new THREE.PlaneGeometry(150,26),M(0xffffff,{map:marble(24,4),r:.25}),0,.01,0,null,false);fl.rotation.x=-Math.PI/2;
+  const ce=add(new THREE.PlaneGeometry(150,26),M(0xffffff,{map:ctex(256,256,(g,w,h)=>{g.fillStyle='#e3d9c6';g.fillRect(0,0,w,h);g.fillStyle='#fff6dc';for(const x of [32,160])for(const y of [32,160])g.fillRect(x,y,64,64)},30,5),e:0x2a261e}),0,10,0,null,false);ce.rotation.x=Math.PI/2;
+  for(const s of [-1,1]){const w=add(new THREE.PlaneGeometry(150,10),M(0xffffff,{map:arcade(16)}),0,5,s*13,null,false);if(s>0)w.rotation.y=Math.PI}
+  const gr=M(0x2fae62,{e:0x168a45,r:.4}),cm=M(0xffffff,{map:marble(1,3),r:.3});for(let x=-64;x<=64;x+=8)for(const z of [-9,9]){const g=Math.abs(x)<=12;add(Cy(.55,.55,10,14),g?gr:cm,x,5,z,null,false);add(Bx(1.4,.5,1.4),g?gr:cm,x,9.75,z,null,false)}
+  for(let x=-12;x<=12;x+=3)add(Bx(.5,.15,24),MB(0x55f09a),x,9.9,0,null,false);add(Bx(90,1,.25),M(0xc0c4c8,{m:.6,r:.3}),0,.5,0);
+  for(const s of [-1,1]){rock(7,3,.18,s>0?5:6,0x9c8a72,s*64,0,0,1.15,.6,1.6);add(new THREE.SphereGeometry(13,32,16,0,Math.PI*2,0,Math.PI/2),M(0xf1ebde,{s:THREE.DoubleSide}),s*64,10,0,null,false);add(new THREE.PlaneGeometry(26,24),M(0xe9e0cf),s*72,10,0,null,false).rotation.y=-s*Math.PI/2}
+  label(t(['صفا','Safa']),-58,7,0,4);label(t(['مروہ','Marwa']),58,7,0,4);label(t(['سبز بتیاں','Hari battiyan']),0,8,0,1.1);
+  const r=rnd(5),A=new THREE.Group(),Bg=new THREE.Group();S3.add(A,Bg);let X=0,Z=0;
+  crowd(240,i=>{if(i%2===0){X=(r()-.5)*120;Z=r()<.4?1.2+r()*1.3:5.8+r()*6}return[i%2?X-120:X,Z,Math.PI/2]},A);
+  crowd(240,i=>{if(i%2===0){X=(r()-.5)*120;Z=-(r()<.4?1.2+r()*1.3:5.8+r()*6)}return[i%2?X+120:X,Z,-Math.PI/2]},Bg);
+  o.tick=(dt,ts)=>{const s=(ts*1.4)%120;A.position.x=s;Bg.position.x=-s};o.walkOK=true;
+  o.base=()=>{const odd=cc%2,z=odd?-4:4;if(o.wp!=null){const x=o.sx-2*o.sx*o.wp,d=-Math.sign(o.sx);return{p:V(x,1.6+Math.sin(o.wp*70)*.04,z),t:V(x+d*12,1.8,z)}}const x=odd?50:-50,d=odd?-1:1;return{p:V(x,1.6,z),t:V(x+d*12,1.8,z)}}},
+ mina(q){env({top:0x3d8fd0,hor:0xd9ecf5,gr:0xe3cfa8,si:1.7,sh:70,focus:V(0,0,-30),sdir:V(.5,.75,.3)});ground('#e2cda4');
+  const rd=add(new THREE.PlaneGeometry(9,500),M(0xffffff,{map:ctex(64,256,(g,w,h)=>{g.fillStyle='#8f8a82';g.fillRect(0,0,w,h);g.fillStyle='#f2efe6';g.fillRect(30,0,4,120)},1,60),r:.9}),0,.03,-200,null,false);rd.rotation.x=-Math.PI/2;
+  const tb=Bx(5,2.6,5);tb.translate(0,1.3,0);const tr=new THREE.ConeGeometry(3.6,2.2,4);tr.rotateY(Math.PI/4);tr.translate(0,3.7,0);const ps=[];for(let x=-126;x<=126;x+=9)for(let z=-14;z>-230;z-=9)if(Math.abs(x)>8)ps.push([x,z]);
+  const ib=new THREE.InstancedMesh(tb,M(0xf7f5f0,{r:.7}),ps.length),ir=new THREE.InstancedMesh(tr,M(0xeeebe4,{r:.6}),ps.length),mm=new THREE.Matrix4();ps.forEach(([x,z],i)=>{mm.makeTranslation(x,0,z);ib.setMatrixAt(i,mm);ir.setMatrixAt(i,mm)});
+  ib.castShadow=ir.castShadow=ib.receiveShadow=true;ib.frustumCulled=ir.frustumCulled=false;S3.add(ib,ir);
+  for(let z=0;z>-200;z-=20)for(const x of [-5.5,5.5]){add(Cy(.1,.14,8,8),M(0x8a8f96,{m:.5,r:.4}),x,4,z);add(Bx(.4,.25,1.2),M(0xfff4d0,{e:0x504020}),x,8,z)}
+  const r=rnd(9);for(let i=0;i<14;i++){const a=Math.PI*(.05+r()*.9),d=300+r()*90;rock(55+r()*25,3,.28,i+20,r()<.5?0x8d6f55:0x7d6350,Math.cos(a)*d*1.3,-8,-Math.sin(a)*d,1,.55+r()*.4,1)}
+  crowd(120,()=>[(r()-.5)*7,4-r()*160,r()*6]);
+  if(q){for(let i=0;i<6;i++)sheep(-9+i*3.4,-9-(i%2)*2);label(t(['قربانی','Qurbani']),0,5,-12,2.2)}else label(t(['منیٰ','Mina']),0,14,-60,3);
+  o.base=()=>({p:V(0,1.6,10),t:V(0,4,-60)})},
+ arafat(){env({top:0x3d8fd0,hor:0xdcecf3,gr:0xe3c690,si:1.6,sh:90,focus:V(0,0,-40)});ground('#e6cc98');
+  const j=rock(30,4,.3,11,0x9a7b5c,0,-8,-110,1.3,1.35,1.1);rock(18,3,.22,12,0xa88a68,-36,-4,-98,1.2,.8,1);rock(14,3,.25,13,0x957657,40,-4,-120,1.3,.7,1);
+  const pk2=peak(j);add(Bx(1.4,9,1.4),M(0xffffff,{r:.5}),pk2.x,pk2.y+3.5,pk2.z);
+  const r=rnd(21);const tg=[0x4f8a3c,0x5c9a45,0x467d36];for(let i=0;i<44;i++){const x=(r()-.5)*260,z=-18-r()*72;if(Math.abs(x)<14&&z>-40)continue;add(Cy(.3,.45,4,7),M(0x6b4f35,{r:1}),x,2,z);for(let k=0;k<3;k++)add(new THREE.IcosahedronGeometry(2.2+r()*1.2,1),M(tg[k],{f:true}),x+(r()-.5)*2.4,5+r()*1.6,z+(r()-.5)*2.4)}
+  const tb=Bx(6,3,6);tb.translate(0,1.5,0);for(let i=0;i<24;i++){const x=-110+(i%8)*9,z=-30-Math.floor(i/8)*9;add(tb,M(0xf4f1ea,{r:.8}),x,0,z)}
+  crowd(700,()=>{let x,z;do{x=(r()-.5)*120;z=8-r()*80}while(Math.abs(x)<3&&z>-6);return[x,z,r()*6]});
+  o.sunM=add(Sp(18,20,14),MB(0xfff3c4),0,0,0,null,false);o.sunM.material.fog=false;o.glow=glow('rgba(255,220,150,.9)',220);
+  label(t(['جبلِ رحمت','Jabal-e-Rahmat']),pk2.x,pk2.y+14,pk2.z,9);
+  o.base=()=>({p:V(0,1.6,12),t:V(0,9,-90)});
+  o.upd=c=>{const T=[0x3d8fd0,0x3d8fd0,0x5a9bd0,0x6f86b2,0x5f5f92,0x2a2a52][c],H=[0xdcecf3,0xdcecf3,0xf0e4c8,0xf7c890,0xf79a5a,0xd9714a][c];paintSky(T,H,0xe3c690);
+   const e=(48-c*10.2)*Math.PI/180,d=V(-.5*Math.cos(e),Math.sin(e),-.86*Math.cos(e));o.sunM.position.copy(d).multiplyScalar(850);o.glow.position.copy(o.sunM.position);o.sun.position.copy(o.focus).addScaledVector(d,250);
+   o.sun.intensity=c>=5?.25:1.6-c*.22;o.sun.color.copy(col(c>=3?0xffb070:0xfff2dc));o.sunM.material.color.copy(col(c>=3?0xffa060:0xfff3c4));o.hemi.intensity=.85-c*.09;o.hemi.color.copy(col(H))}},
+ muzd(){env({top:0x02040f,hor:0x1a2448,gr:0x2a2420,hs:0x6070a8,hi:.6,si:.3,sc:0x9fb0e0,ns:true,fn:30,ff:300});ground('#4b3f33');
+  const r=rnd(3),sv=[];for(let i=0;i<900;i++){const a=r()*Math.PI*2,e=.08+r()*1.4;sv.push(Math.cos(a)*Math.cos(e)*900,Math.sin(e)*900,Math.sin(a)*Math.cos(e)*900)}
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sv,3));S3.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false})));
+  const mn=add(Sp(12,20,14),MB(0xf6eec9),160,220,-700,null,false);mn.material.fog=false;glow('rgba(220,225,255,.6)',120).position.set(160,220,-700);
+  const lp=new THREE.PointLight(col(0xffd9a0),1.8,18,1.5);lp.position.set(0,3,-1);S3.add(lp);
+  add(Bx(60,9,20),M(0x3a3530),0,4.5,-140);add(new THREE.SphereGeometry(8,24,12,0,Math.PI*2,0,Math.PI/2),M(0x3a3530),0,9,-140);for(let i=0;i<12;i++)add(Bx(2,3,.3),MB(0xffd27a),-22+i*4,4,-129.8,null,false);minaret(26,-134,30);minaret(-26,-134,30);
+  for(let i=0;i<46;i++){const x=(r()-.5)*60,z=-7-r()*50;add(Bx(1.1,.04,2.2),M(i%3?0x7a3b3b:0x355a6b),x,.02,z,null,false);add(Bx(.7,.35,1.9),M(0xece6da),x,.2,z)}
+  label(t(['مشعر الحرام','Mash\'ar al-Haram']),0,16,-130,4);
+  o.peb=[];o.hits=[];const hg=Sp(.5,8,6),hm=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),pm=M(0xd8cfbf,{f:true,r:.8});
+  const r2=rnd(17);for(let k=0;k<12;k++){const x=-2.7+(k%4)*1.8+(r2()-.5)*.6,z=-1.6-Math.floor(k/4)*1.3-r2()*.4,pb=add(new THREE.DodecahedronGeometry(.14,0),pm,x,.11,z);pb.rotation.set(r2()*3,r2()*3,r2()*3);pb.scale.set(1,.7+r2()*.3,.8+r2()*.4);o.peb.push(pb);const h=add(hg,hm,x,.2,z,null,false);h.userData.k=k;o.hits.push(h)}
+  o.base=()=>({p:V(0,1.6,1.2),t:V(0,0,-3)});o.upd=()=>{o.peb.forEach((m,k)=>{m.visible=!pk.includes(k)})}},
+ jam(n){const zk=k=>-k*45,span=(n-1)*45;o.zk=zk;env({top:0x3d8fd0,hor:0xd6e8f0,gr:0xe4d6bb,hi:.9,si:1.4,sh:70,focus:V(0,0,-span/2),sdir:V(.45,.85,.2)});
+  ground('#e4d6bb',marble(120,120,'#e8dfcf'));
+  const sm=M(0xe9dfcd,{r:.7});for(let l=1;l<=3;l++){add(Bx(80,1.4,span+70),sm,0,l*12,-span/2);for(const x of [-40,40])add(Bx(.3,1.1,span+70),M(0xbfc3c8,{m:.6,r:.3}),x,l*12+1.2,-span/2)}
+  for(let z=-span-30;z<=30;z+=15)for(const x of [-32,32]){add(Cy(.9,.9,36,12),M(0xffffff,{map:marble(1,4),r:.4}),x,18,z)}
+  o.walls=[];o.peb=[];const pg=new THREE.DodecahedronGeometry(.24,0);
+  for(let k=0;k<n;k++){const z=zk(k),wm=M(0xffffff,{map:stone(3,10),r:.9});o.walls.push(wm);add(Bx(12,46,2.8),wm,0,23,z);for(const x of [-6,6])add(Cy(1.4,1.4,46,20),wm,x,23,z);
+   add(Cy(1,1,1.1,56),M(0xffffff,{map:marble(2,1),r:.4}),0,.55,z).scale.set(10.5,1,4.4);add(Cy(1,1,1.14,56),M(0x8f7e60,{r:1}),0,.56,z).scale.set(9.6,1,3.8);
+   const im=new THREE.InstancedMesh(pg,M(0x6e675e,{f:true}),7),mm=new THREE.Matrix4(),r=rnd(30+k);for(let i=0;i<7;i++){mm.makeTranslation((r()-.5)*14,1.2,z+(r()<.5?-1:1)*(1.9+r()*1.4));im.setMatrixAt(i,mm)}im.count=0;im.frustumCulled=false;S3.add(im);o.peb.push(im);
+   label(n===1?t(['جمرۂ عقبہ','Jamrah-e-Aqabah']):t(JN[k]),0,9,z+2.6,2.6)}
+  o.pb=add(new THREE.DodecahedronGeometry(.13,0),M(0x6e675e,{f:true}),0,0,0);o.pb.visible=false;
+  const r=rnd(12);crowd(180,()=>[(r()<.5?-1:1)*(18+r()*12),(r()-.5)*(span+40)-span/2,r()*6]);
+  const w=()=>n===1?0:Math.min(2,Math.floor(cc/7));
+  o.base=()=>{const z=zk(w());return{p:V(0,1.7,z+22),t:V(0,3.5,z)}};
+  o.upd=c=>{for(let k=0;k<n;k++){o.peb[k].count=n===1?c:Math.max(0,Math.min(7,c-7*k));o.walls[k].emissive.copy(col(n>1&&k===w()&&c<21?0x3a2a08:0))}}}
+ };
+ const KEY={miqat:()=>B3.miqat(),tawaf:()=>B3.haram('tawaf'),wida:()=>B3.haram('wida'),maqam:()=>B3.haram('maqam'),halq:()=>B3.haram('halq'),makkah:()=>B3.haram('makkah'),end:()=>B3.haram('end'),
+  sai:()=>B3.sai(),mina:()=>B3.mina(false),qurbani:()=>B3.mina(true),arafat:()=>B3.arafat(),muzd:()=>B3.muzd(),aqabah:()=>B3.jam(1),jam:()=>B3.jam(3)};
+ api.show=(p,c,picked)=>{if(!init())return false;const b=$('#scene');if(el.parentNode!==b){b.replaceChildren(el,ov);ro3.observe(b);size()}
+  cc=c;pk=picked;const k=(p.v||p.sc)+'|'+st.lang;if(k!==key){key=k;anim=null;o={};(KEY[p.v||p.sc]||KEY.tawaf)();snap=true;yaw=yawT=pitch=pitchT=0}
+  if(o.upd)o.upd(c);
+  ov.innerHTML=`<span class="hint">${t(L.drag)}</span><div class="ov" dir="ltr"><button data-a="look" data-k="1">${t(L.left)}</button><button data-a="look" data-k="0">${t(L.mid)}</button><button data-a="look" data-k="-1">${t(L.right)}</button></div>`;
+  if(!raf){last=0;raf=requestAnimationFrame(loop)}return true};
+ api.stop=()=>{if(raf)cancelAnimationFrame(raf);raf=0;anim=null;if(ro3)ro3.disconnect()};
+ api.on=()=>!!(st.v3&&R&&el.parentNode);
+ api.reset=()=>{key=''};api.cancel=()=>{anim=null};
+ api.look=k=>{if(k===0){yawT=0;pitchT=0}else yawT+=k*.6};
+ api.lap=fin=>{if(!o.lapOK){fin();return}play(7000,p=>{o.lapA=2*Math.PI*ease(p)},()=>{o.lapA=0;fin()})};
+ api.walk=fin=>{if(!o.walkOK){fin();return}o.sx=cc%2?50:-50;play(8000,p=>{o.wp=ease(p)},()=>{o.wp=null;fin()})};
+ api.throwAt=(k,fin)=>{if(!o.pb){fin();return}const s=cp.clone().add(V(.4,-.4,-.8)),r=Math.random(),e=V((r-.5)*6,2.5+r*2,o.zk(k)+1.5);o.pb.visible=true;
+  play(850,p=>{o.pb.position.lerpVectors(s,e,p);o.pb.position.y+=3*Math.sin(Math.PI*p)},()=>{o.pb.visible=false;fin()})};
+ return api})();
+function scene(){const p=P[st.i];
+ if(st.v3){if(!window.THREE){$('#scene').innerHTML=`<div class="load">${t(L.load)}</div>`;load3();return}if(V3.show(p,c,picked))return;st.v3=false;msg=t(L.fail);mw=true}
+ if(window.THREE)V3.stop();$('#scene').innerHTML=`<svg viewBox="0 0 600 400" role="img" aria-label="${esc(t(p.ti))}">${S[p.sc]()}</svg>`}
+/* ---------- panel ---------- */
+const dots=(n,m)=>`<div class="dots" aria-label="${num(n)} / ${num(m)}">${Array.from({length:m},(_,k)=>`<b class="${k<n?'f':''}"></b>`).join('')}</div>`;
+function act(p){const ok=c>=p.need;let h='';
+ if(p.k==='steps')h=`<div class="grid">${p.steps.map((s,j)=>`<button class="btn ${j<c?'ok':j===c?'cur':''}" data-a="step" data-k="${j}" ${j!==c?'disabled':''}>${j<c?'✓ ':''}${t(s)}</button>`).join('')}</div>`;
+ if(p.k==='tawaf')h=`<button class="btn pri" data-a="tawaf" ${ok?'disabled':''}>${t(['ایک چکر لگائیں','Aik chakkar lagayein'])}</button>${dots(c,7)}`;
+ if(p.k==='sai')h=`<div class="grid two"><button class="btn ${!ok&&c%2?'cur':''}" data-a="sai" data-k="0" ${ok?'disabled':''}>${t(['صفا کی طرف','Safa ki taraf'])}</button><button class="btn ${!ok&&!(c%2)?'cur':''}" data-a="sai" data-k="1" ${ok?'disabled':''}>${t(['مروہ کی طرف','Marwa ki taraf'])}</button></div>${dots(c,7)}`;
+ if(p.k==='arafat')h=`<button class="btn pri" data-a="dua" ${ok?'disabled':''}>${t(['دعا کریں','Dua karein'])}</button>${dots(c,5)}`;
+ if(p.k==='muzd')h=`<button class="btn pri" data-a="peb" data-k="-1" ${ok?'disabled':''}>${t(['ایک کنکری اٹھائیں','Aik kankari uthayein'])}</button>${dots(c,7)}`;
+ if(p.k==='aqabah')h=`<button class="btn pri" data-a="throw" data-k="2" ${ok?'disabled':''}>${t(['کنکری ماریں','Kankari maarein'])}</button>${dots(c,7)}`;
+ if(p.k==='order')h=`<div class="grid two">${p.perm.map(j=>`<button class="btn ${j<c?'ok':''}" data-a="ord" data-k="${j}" ${j<c?'disabled':''}>${j<c?'✓ ':''}${t(p.steps[j])}</button>`).join('')}</div>`;
+ if(p.k==='jam')h=`<div class="grid two">${JN.map((n,k)=>{const m=Math.max(0,Math.min(7,c-k*7));return `<button class="btn ${!ok&&Math.floor(c/7)===k?'cur':m===7?'ok':''}" data-a="throw" data-k="${k}" ${ok||m===7?'disabled':''}>${t(n)} ${num(m)}/${num(7)}</button>`}).join('')}</div>`;
+ return `<div class="task"><h3>${t(L.doit)}: ${t(p.task)}</h3>${h}${p.note?`<p class="note">${t(p.note)}</p>`:''}${ok?`<button class="btn" data-a="reset" style="margin-top:10px">${t(L.again)}</button>`:''}</div>`}
+function msBox(p){if(!p.ms)return '';return `<details class="ms"><summary>${t(L.ms)} (${num(p.ms.length)})</summary><ul>${p.ms.map(m=>`<li>${t([m[0],m[1]])} <span class="pg">(${t(L.pg)} ${num(RTL()?m[2]:m[2].replace(/، /g,', '))})</span></li>`).join('')}</ul></details>`}
+function quiz(p){const [q,o,a]=p.q,ch=st.quiz[st.i];return `<div class="quiz"><h3>${t(L.quiz)}: ${t(q)}</h3><div class="grid">${o.map((x,j)=>`<button class="btn ${ch!=null&&j===a?'ok':ch===j?'no':''}" data-a="q" data-k="${j}" ${ch!=null?'disabled':''}>${t(x)}</button>`).join('')}</div>${ch!=null?`<p class="msg ${ch===a?'':'w'}">${ch===a?t(L.right):t(L.wrong)+' '+t(o[a])}</p>`:''}</div>`}
+function endPanel(){const n=P.filter((p,i)=>p.q&&st.quiz[i]===p.q[2]).length,m=P.filter(p=>p.q).length;
+ return `<div class="cert"><label for="nm">${t(L.name)}</label><input id="nm" value="${esc(st.name)}" autocomplete="name"><p class="nm" id="cn">${esc(st.name)||'…'}</p><p>${t(L.cert)}</p><p>${t(L.score)}${num(n)} / ${num(m)}</p></div><div class="grid" style="margin-top:12px">${P.slice(0,-1).map((p,i)=>`<button class="btn ${st.done[i]?'ok':''}" data-a="go" data-k="${i}">${st.done[i]?'✓ ':''}${t(p.dy)}: ${t(p.ti)}</button>`).join('')}<button class="btn" data-a="restart">${t(L.restart)}</button></div>`}
+function panel(){const p=P[st.i],last=st.i===P.length-1;
+ $('#panel').innerHTML=`<div class="chips"><span class="chip">${t(p.dy)}</span><span class="chip">${t(p.pl)}</span></div><h2>${t(p.ti)}</h2><p class="bd">${t(p.bd)}</p>${p.ar?`<p class="ar" lang="ar">${p.ar}</p>`:''}${p.ny?`<p class="ny"><b>${t(L.ny)}:</b> «${t(p.ny)}»</p>`:''}<div class="say"><button class="btn" data-a="say">${t(L.listen)}</button></div>${p.k==='end'?endPanel():act(p)+`<p class="msg ${mw?'w':''}">${esc(msg)}</p>`+(c>=p.need?quiz(p):'')}${msBox(p)}<div class="nav"><button class="btn" data-a="nav" data-k="-1" ${st.i?'':'disabled'}>${t(L.prev)}</button>${last?'':`<button class="btn ${st.done[st.i]?'pri':''}" data-a="nav" data-k="1">${t(L.next)}</button>`}</div>`}
+function route(){$('#route').innerHTML=P.map((p,i)=>`<button class="stop ${i===st.i?'on':''} ${st.done[i]?'done':''}" data-a="go" data-k="${i}" ${i===st.i?'aria-current="step"':''}><i>${st.done[i]?'✓':num(i+1)}</i>${t(p.sh)}</button>`).join('');const on=$('.stop.on');on&&on.scrollIntoView({block:'nearest',inline:'nearest'})}
+function render(){const g=st.lang;document.documentElement.lang=g==='ur'||g==='fa'?g:'en';document.documentElement.dir=RTL()?'rtl':'ltr';document.documentElement.style.setProperty('--z',st.z);
+ $('#ttl').textContent=t(L.ttl);$('#sub').textContent=t(L.sub);$('#foot').textContent=t(L.foot);$('#v3b').textContent=st.v3?t(L.to2):t(L.to3);document.querySelectorAll('.tools [data-a=lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===g));$('#mbt').textContent=t(L.stage)+' '+num(st.i+1)+'/'+num(P.length);$('#mb').setAttribute('aria-label',t(L.menu));$('#fsb').textContent='⛶ '+(fsEl()?t(L.exitFull):t(L.full));$('#fsb').setAttribute('aria-pressed',!!fsEl());
+ route();menu();scene();panel()}
+function menu(){const d=$('#drawer');if(d.hidden)return;const LN=[['ur','اردو'],['ro','Roman Urdu'],['en','English'],['fa','فارسی']];
+ d.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dh"><div class="hd"><b id="dh">${t(L.menu)}</b><button class="btn" data-a="menu" id="mx">✕ ${t(L.close)}</button></div>
+<h3>${t(L.lng)}</h3><div class="dgrid">${LN.map(([k,n])=>`<button class="btn" data-a="lang" data-k="${k}" lang="${k==='ro'?'en':k}" aria-pressed="${k===st.lang}">${n}</button>`).join('')}</div>
+<h3>${t(L.size)}</h3><div class="drow"><button class="btn" data-a="fs" data-k="-1" aria-label="A−">A−</button><span>${num(Math.round(st.z*100))}%</span><button class="btn" data-a="fs" data-k="1" aria-label="A+">A+</button></div>
+<h3>${t(L.view)}</h3><div class="drow"><button class="btn" data-a="v3set" data-k="1" aria-pressed="${st.v3}">3D</button><button class="btn" data-a="v3set" data-k="0" aria-pressed="${!st.v3}">${t(L.to2)}</button></div>
+<div class="drow" style="margin-top:8px"><button class="btn" data-a="full" aria-pressed="${!!fsEl()}">⛶ ${fsEl()?t(L.exitFull):t(L.full)}</button></div>
+<h3>${t(L.stages)}</h3><div class="dlist">${P.map((p,i)=>`<button class="stop ${i===st.i?'on':''} ${st.done[i]?'done':''}" data-a="go" data-k="${i}" ${i===st.i?'aria-current="step"':''}><i>${st.done[i]?'✓':num(i+1)}</i>${t(p.sh)}</button>`).join('')}</div></div>`;
+ const fx=$('#mx');if(fx&&!d.contains(document.activeElement))fx.focus()}
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+function toggleFull(){const d=document.documentElement,no=()=>{warn(t(L.fsNo));const m=$('.msg');m&&m.scrollIntoView({block:'center',behavior:RM?'auto':'smooth'})};try{if(fsEl()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}const f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f){no();return}let sd=0;const r=f.call(d);if(r&&r.then)r.then(()=>sd=1,()=>{sd=1;no()});setTimeout(()=>{if(!sd&&!fsEl())no()},1500)}catch(e){no()}}
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>render()));
+function openMenu(o){const d=$('#drawer');d.hidden=!o;$('#mb').setAttribute('aria-expanded',o);document.body.style.overflow=o?'hidden':'';if(o)menu();else $('#mb').focus()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#drawer').hidden)openMenu(false)});
+$('#drawer').addEventListener('click',e=>{if(e.target.id==='drawer')openMenu(false)});
+function go(i){V3.cancel();st.i=Math.max(0,Math.min(P.length-1,i));c=st.done[st.i]?P[st.i].need:0;picked=st.done[st.i]?[...Array(12).keys()].slice(0,7):[];msg='';mw=false;busy=false;try{speechSynthesis.cancel()}catch(e){}save();render();if(innerWidth<860)$('#scene').scrollIntoView({block:'start',behavior:RM?'auto':'smooth'})}
+function adv(m){c++;msg=m||t(L.good);mw=false;chime(c>=P[st.i].need?880:660);if(c>=P[st.i].need){st.done[st.i]=true;msg=t(L.done);if(P[st.i].k==='arafat')msg=t(P[st.i].duas[4])+' '+msg;save()}render()}
+function warn(m){msg=m;mw=true;chime(220,.25);panel()}
+function throwAt(tx,ty,sx,sy,done){const pb=$('#pb');if(!pb){done();return}pb.setAttribute('opacity',1);busy=true;tween(650,p=>{pb.setAttribute('cx',sx+(tx-sx)*p);pb.setAttribute('cy',sy+(ty-sy)*p-140*Math.sin(Math.PI*p))},()=>{busy=false;done()})}
+function say(){const p=P[st.i],g=st.lang,lc=g==='en'||g==='fa'?g:'ur';try{const s=speechSynthesis;s.cancel();const vs=s.getVoices(),v=vs.find(v=>v.lang.toLowerCase().startsWith(lc));if(vs.length&&!v){warn(t(L.noVoice));return}
+ const u=new SpeechSynthesisUtterance(lc==='ur'?p.ti[0]+'۔ '+p.bd[0]:t(p.ti)+'. '+t(p.bd));u.lang={ur:'ur-PK',en:'en-US',fa:'fa-IR'}[lc];if(v)u.voice=v;u.rate=.85;s.speak(u)}catch(e){warn(t(L.noVoice))}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,k=+b.dataset.k,p=P[st.i];
+ if(a==='menu'){openMenu($('#drawer').hidden);return}
+ if(a==='full'){if(!$('#drawer').hidden)openMenu(false);toggleFull();return}
+ if(a==='lang'){st.lang=b.dataset.k;msg='';save();render();try{document.fonts.load('700 40px '+FF()).then(()=>{if(st.v3){V3.reset();scene()}})}catch(e){}return}
+ if(a==='v3set'){if(st.v3!==!!k){st.v3=!!k;busy=false;msg='';save();render()}return}
+ if(a==='v3'){st.v3=!st.v3;busy=false;msg='';save();render();return}
+ if(a==='look'){V3.look(k);return}
+ if(a==='fs'){st.z=Math.max(.85,Math.min(1.45,+(st.z+k*.15).toFixed(2)));save();render();return}
+ if(a==='go'){if(!$('#drawer').hidden){$('#drawer').hidden=true;$('#mb').setAttribute('aria-expanded',false);document.body.style.overflow=''}go(k);return}if(a==='nav'){go(st.i+k);return}if(a==='say'){say();return}
+ if(a==='restart'){st.done={};st.quiz={};save();go(0);return}
+ if(a==='reset'){delete st.done[st.i];delete st.quiz[st.i];c=0;picked=[];msg='';save();render();return}
+ if(a==='q'){if(st.quiz[st.i]==null){st.quiz[st.i]=k;chime(k===p.q[2]?880:330);save();panel()}return}
+ if(busy||c>=p.need)return;
+ if(a==='step'&&k===c)adv();
+ if(a==='tawaf'&&V3.on()){busy=true;b.disabled=true;V3.lap(()=>{busy=false;adv(t(L.lap)+num(c+1)+' / '+num(7))});return}
+ if(a==='sai'&&V3.on()){if(k!==(c%2?0:1)){warn(t(L.saiW));return}busy=true;b.disabled=true;V3.walk(()=>{busy=false;adv(t(L.lap)+num(c+1)+' / '+num(7))});return}
+ if(a==='throw'&&V3.on()){if(p.k==='jam'&&k!==Math.floor(c/7)){warn(t(L.jamW));return}busy=true;V3.throwAt(p.k==='jam'?k:0,()=>{busy=false;adv(BA)});return}
+ if(a==='tawaf'){const pil=$('#pil');busy=true;$('[data-a=tawaf]').disabled=true;tween(1600,q=>{const an=(135-360*q)*Math.PI/180;pil&&pil.setAttribute('transform',`translate(${300+Math.cos(an)*150} ${200+Math.sin(an)*150})`)},()=>{busy=false;adv(t(L.lap)+num(c+1)+' / '+num(7))})}
+ if(a==='sai'){const want=c%2?0:1;if(k!==want){warn(t(L.saiW));return}const pil=$('#pil'),x0=c%2?470:130,x1=c%2?130:470;busy=true;tween(1100,q=>pil&&pil.setAttribute('transform',`translate(${x0+(x1-x0)*q} 345)`),()=>{busy=false;adv(t(L.lap)+num(c+1)+' / '+num(7))})}
+ if(a==='dua')adv(t(p.duas[c]));
+ if(a==='peb'){let j=k;if(j<0)j=[...Array(12).keys()].find(x=>!picked.includes(x));pick(j)}
+ if(a==='throw'){if(p.k==='aqabah')throwAt(330,250,125,310,()=>adv(BA));
+  if(p.k==='jam'){if(k!==Math.floor(c/7)){warn(t(L.jamW));return}throwAt([110,300,490][k],260,300,400,()=>adv(BA))}}
+ if(a==='ord'){if(k!==c){warn(t(L.ordW));return}adv()}
+});
+function pick(j){const p=P[st.i];if(busy||c>=p.need||j==null||picked.includes(j))return;picked.push(j);adv(t(L.peb)+num(c+1)+' / '+num(7))}
+V3.onPick=pick;
+document.addEventListener('input',e=>{if(e.target.id==='nm'){st.name=e.target.value.slice(0,60);$('#cn').textContent=st.name||'…';save()}});
+try{speechSynthesis.getVoices()}catch(e){}
+function start(d){let s=null;try{s=JSON.parse(localStorage.getItem('hajj-seekhein-jafari'))}catch(e){}Object.assign(st,s||{},d&&d.i!=null?d:{});st.i=Math.max(0,Math.min(P.length-1,st.i|0));
+ c=st.done[st.i]?P[st.i].need:0;picked=st.done[st.i]?[0,1,2,3,4,5,6]:[];render()}
+window.claude?.hot?.snapshot?.(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
